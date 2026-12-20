@@ -494,5 +494,14 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+  "functions": {
+    "invite-parent": {
+      "enabled": true,
+      // The function verifies the user's JWT itself (withSupabase({ auth: "user" })).
+      "verify_jwt": false,
+      "import_map": "./functions/invite-parent/deno.json",
+      "entrypoint": "./functions/invite-parent/index.ts"
+    }
   }
 }

@@ -1,12 +1,77 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
+import { useAuth } from './auth/authContext.ts'
+import ParentLayout from './components/ParentLayout.tsx'
+import { AuthScreen, Button, ErrorText, FullScreenLoader } from './components/ui.tsx'
+import { useMe } from './data/members.ts'
+import { errorMessage } from './lib/errors.ts'
+import { supabase } from './lib/supabase.ts'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.tsx'
+import LoginPage from './pages/auth/LoginPage.tsx'
+import SetPasswordPage from './pages/auth/SetPasswordPage.tsx'
+import CreateHouseholdPage from './pages/CreateHouseholdPage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import KidPlaceholderPage from './pages/KidPlaceholderPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import PlaceholderPage from './pages/PlaceholderPage.tsx'
+import FamilyPage from './pages/settings/FamilyPage.tsx'
+import SettingsPage from './pages/settings/SettingsPage.tsx'
 
 export default function App() {
+  const { session, loading, mustSetPassword } = useAuth()
+
+  if (loading) return <FullScreenLoader />
+
+  if (!session) {
+    return (
+      <Routes>
+        <Route path="/glomt-losenord" element={<ForgotPasswordPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    )
+  }
+
+  // After an invite or password-reset link, the user must choose a password first.
+  if (mustSetPassword) return <SetPasswordPage />
+
+  return <SignedInApp />
+}
+
+function SignedInApp() {
+  const { data: me, isLoading, error, refetch } = useMe()
+
+  if (isLoading) return <FullScreenLoader />
+
+  if (error) {
+    return (
+      <AuthScreen title="Något gick fel">
+        <ErrorText>{errorMessage(error)}</ErrorText>
+        <Button onClick={() => refetch()}>Försök igen</Button>
+        <Button variant="secondary" onClick={() => supabase.auth.signOut()}>
+          Logga ut
+        </Button>
+      </AuthScreen>
+    )
+  }
+
+  // Signed in but not part of a household yet: first-time setup.
+  if (!me) return <CreateHouseholdPage />
+
+  if (me.role === 'child') return <KidPlaceholderPage name={me.display_name} />
+
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route element={<ParentLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="recept" element={<PlaceholderPage title="Recept" icon="📖" />} />
+        <Route path="veckoplan" element={<PlaceholderPage title="Veckoplan" icon="📅" />} />
+        <Route path="inkop" element={<PlaceholderPage title="Inköp" icon="🛒" />} />
+        <Route path="uppgifter" element={<PlaceholderPage title="Uppgifter" icon="⭐" />} />
+        <Route path="installningar" element={<SettingsPage />} />
+        <Route path="installningar/familj" element={<FamilyPage />} />
+        {/* Old links from the login flow land on the start page. */}
+        <Route path="glomt-losenord" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
     </Routes>
   )
 }

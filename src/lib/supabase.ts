@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { captureAuthRedirect } from '../auth/authRedirect.ts'
 
 // Public values only (safe to expose). They are injected at build time from
 // GitHub Actions variables, or from .env.local during local development.
@@ -11,4 +12,12 @@ if (!url || !publishableKey) {
   )
 }
 
+// Must run before createClient(), which consumes the tokens in the URL hash.
+captureAuthRedirect()
+
 export const supabase = createClient(url, publishableKey)
+
+/** The app's own URL, used as redirect target in auth emails. */
+export function appUrl(): string {
+  return new URL(import.meta.env.BASE_URL, window.location.origin).toString()
+}

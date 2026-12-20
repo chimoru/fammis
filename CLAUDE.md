@@ -49,23 +49,46 @@ Edge Functions, Realtime, pg_cron), GitHub Pages.
 
 ```
 src/
-  main.tsx            App entry: QueryClientProvider + HashRouter
-  App.tsx             Routes
-  pages/              One component per page
-  lib/supabase.ts     Supabase client (public URL + publishable key from env)
-  lib/queryClient.ts  TanStack Query client
-  sw.ts               Service worker (app shell precache; push added in phase 6)
-public/               favicon.svg, icons/ (placeholder PWA icons)
-scripts/              generate-icons.mjs (npm run icons)
+  main.tsx              App entry: QueryClientProvider + AuthProvider + HashRouter
+  App.tsx               Top-level routing: login / set password / household setup / parent tabs
+  auth/                 Session state (AuthProvider, useAuth) and email-link redirect handling
+  data/                 Row types and TanStack Query hooks per table (members.ts, …)
+  components/           Shared UI (ui.tsx, ParentLayout with tab bar, forms)
+  pages/                One component per page (auth/, settings/, …)
+  lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
+  lib/errors.ts         Translates errors to Swedish messages
+  sw.ts                 Service worker (app shell precache; push added in phase 6)
+public/                 favicon.svg, icons/ (placeholder PWA icons)
+scripts/                generate-icons.mjs (npm run icons)
 supabase/
-  config.jsonc        Supabase CLI config (local)
-  migrations/         SQL migrations (the only way to change the database)
-  functions/          Edge Functions (Deno)
+  config.jsonc          Supabase CLI config (local) + per-function settings
+  migrations/           SQL migrations (the only way to change the database)
+  functions/            Edge Functions (Deno), e.g. invite-parent/
+  tests/rls.test.mjs    RLS tests on PGlite (npm run test:db)
 .github/workflows/
-  ci.yml              Lint, type check and build on every pull request
-  supabase-deploy.yml On push to main: supabase db push + functions deploy
-  pages-deploy.yml    After a successful Supabase deploy: build and publish to Pages
+  ci.yml                Lint, type check, build and RLS tests on every pull request
+  supabase-deploy.yml   On push to main: supabase db push + functions deploy
+  pages-deploy.yml      After a successful Supabase deploy: build and publish to Pages
 ```
+
+## Conventions
+
+- **Auth redirects:** Supabase uses the implicit flow; email links (invite, password
+  reset) return with tokens in the URL hash, which clashes with HashRouter.
+  `src/auth/authRedirect.ts` reads the hash before the Supabase client is created:
+  `type=invite|recovery` → the user must set a password; `error_code` → shown on the
+  login page. Redirect target is `appUrl()` (must be in the Auth redirect allow list).
+- **Data access:** one hook module per table in `src/data/`. Row types are written by
+  hand in `src/data/types.ts`.
+- **Edge Functions:** use `withSupabase({ auth: "user" })` from `@supabase/server`
+  (verifies the JWT, handles CORS, gives `ctx.supabaseAdmin`). `verify_jwt` is false in
+  `config.jsonc` because the function verifies the JWT itself. Return errors as
+  `{ error: "<code>" }`; the frontend maps codes to Swedish in `src/lib/errors.ts`.
+  Type-check locally with `npx deno@2 check --config deno.json --no-lock index.ts`
+  inside the function folder.
+- **RLS tests:** every new table/policy gets cases in `supabase/tests/rls.test.mjs`.
+  The test stubs `auth.uid()` via `request.jwt.claim.sub` and the roles
+  `anon`/`authenticated`/`service_role`.
 
 ## Commands
 
@@ -76,6 +99,7 @@ supabase/
 | `npm run lint` | oxlint |
 | `npm run typecheck` | TypeScript only |
 | `npm run icons` | Regenerate placeholder icons |
+| `npm run test:db` | RLS tests on an in-memory Postgres (PGlite) |
 | `npx supabase ...` | Supabase CLI (installed as a dev dependency) |
 
 ## GitHub configuration
@@ -85,25 +109,36 @@ supabase/
 - **Pages:** Settings → Pages → Source: GitHub Actions.
 - The build sets Vite `base` from `BASE_PATH` (`/<repo-name>/` in the Pages workflow).
 
+## Manual Supabase dashboard settings
+
+These cannot be set from the repo (the CI token has no Auth config permission):
+
+- Authentication → Sign In / Providers: **Allow new users to sign up = off**.
+- Authentication → URL Configuration: Site URL `https://chimoru.dev/fammis/`,
+  Redirect URLs `https://chimoru.dev/fammis/` and `http://localhost:5173/`.
+- First parent created by hand (Authentication → Users → Add user). On first login
+  the app asks for household name and display name (`create_household()`).
+
 ## Status
 
-- **Current phase:** 0 – Foundation, done (awaiting approval before phase 1).
-- **Done (phase 0):** Vite/React/TS/Tailwind scaffold, HashRouter, TanStack Query,
-  PWA (injectManifest, manifest, iOS meta tags, placeholder icons), Supabase CLI and
-  `supabase/` folder, workflows (CI, Supabase deploy, Pages deploy), CLAUDE.md, README.md.
-  GitHub repo created, secrets/variables set, Pages enabled, local CLI linked.
-  First deploy verified: both workflows green, site served at `/fammis/`.
-- **Next:** phase 1 – households, members, helper functions, RLS, parent login.
+- **Current phase:** 1 – Family and parents (in review, awaiting approval).
+- **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
+- **Phase 1 (this branch):** `households` + `members` with RLS and helper functions
+  (`my_member_id`, `my_household_id`, `is_parent`), `create_household()` RPC,
+  parent login/logout/forgot password/set password, parent tab layout, Settings →
+  Family (add/edit/delete children, edit parents), `invite-parent` Edge Function,
+  RLS tests (38 cases) in CI.
+- **Next:** phase 2 – recipes.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),
     Migrations (read/write), Database config (read), Connection pooling (read),
     Edge Functions (read/write). Permissions cannot be changed after creation; if a
     deploy fails with a permission error, create a new token and replace the secret.
-  - `supabase link` warns that the token cannot read secret API keys. This is expected
-    and harmless (only a version check is skipped).
-  - `db push` logs "Skipping migration .gitkeep". Harmless; remove
-    `supabase/migrations/.gitkeep` when the first migration is added.
+  - `supabase link` warns that the token cannot read secret API keys. Expected and harmless.
+  - Supabase's built-in email service only delivers to members of the Supabase
+    organization and is heavily rate limited. Inviting someone outside the org needs
+    custom SMTP (Authentication → Emails → SMTP Settings). Not set up yet.
   - Commits in this repo use the GitHub noreply email (repo-local git config), so no
     personal email ends up in the public history.
 - **Decisions:**
@@ -111,5 +146,10 @@ supabase/
   - Pages deploy is a separate workflow triggered by `workflow_run` on "Supabase deploy"
     and only runs when it succeeded.
   - Lint uses oxlint (Vite template default).
+  - First household is created through the `create_household()` RPC on first login
+    instead of manual SQL, so no dashboard SQL is needed.
+  - Members: parents may only insert/delete children without a login; `user_id` and
+    `role` cannot be changed from the client (column grants). Children can read all
+    member rows of their household (names, avatars) but change nothing.
   - `npm audit` reports moderate issues in build-time tooling of `vite-plugin-pwa`
     (workbox-build → minimatch). Not shipped to users; the "fix" would downgrade the plugin.

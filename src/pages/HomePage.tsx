@@ -1,21 +1,25 @@
 import { format } from 'date-fns'
-import { useState } from 'react'
 import { sv } from 'date-fns/locale'
+import { useState } from 'react'
+import { Card } from '../components/ui.tsx'
+import { useMe } from '../data/members.ts'
 
-// Placeholder start page for phase 0. Replaced in later phases.
+// Parent start page. Filled with dinner, plan and points in later phases.
 export default function HomePage() {
+  const { data: me } = useMe()
   const [today] = useState(() =>
     format(new Date(), "EEEE d MMMM, 'vecka' I", { locale: sv }),
   )
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-      <div className="text-6xl" aria-hidden>
-        🏡
-      </div>
-      <h1 className="text-3xl font-bold text-teal-700">Fammis</h1>
-      <p className="text-slate-600">Familjens recept, veckoplan och uppgifter.</p>
-      <p className="text-sm text-slate-400 first-letter:uppercase">{today}</p>
-    </main>
+    <>
+      <header className="mb-4">
+        <p className="text-sm text-slate-500 first-letter:uppercase">{today}</p>
+        <h1 className="text-2xl font-bold text-slate-900">Hej {me?.display_name}!</h1>
+      </header>
+      <Card className="text-slate-600">
+        Här kommer dagens middag, veckans plan och barnens poäng att visas.
+      </Card>
+    </>
   )
 }

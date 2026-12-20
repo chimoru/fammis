@@ -1,0 +1,45 @@
+import { InviteError } from '../data/members.ts'
+
+// Translates technical errors to Swedish messages for the user.
+export function errorMessage(error: unknown): string {
+  if (error instanceof InviteError) {
+    switch (error.code) {
+      case 'email_exists':
+        return 'Det finns redan ett konto med den e-postadressen.'
+      case 'not_parent':
+        return 'Bara vuxna kan bjuda in.'
+      case 'invalid_input':
+        return 'Kontrollera namn och e-postadress.'
+      case 'rate_limited':
+        return 'För många mejl har skickats just nu. Vänta en stund och försök igen.'
+      case 'email_not_authorized':
+        return 'Supabase får inte skicka mejl till den adressen ännu (e-postinställningarna behöver ses över).'
+      default:
+        return 'Inbjudan kunde inte skickas. Försök igen.'
+    }
+  }
+
+  const code = (error as { code?: string } | null)?.code
+  switch (code) {
+    case 'invalid_credentials':
+      return 'Fel e-postadress eller lösenord.'
+    case 'email_not_confirmed':
+      return 'E-postadressen är inte bekräftad ännu.'
+    case 'over_request_rate_limit':
+    case 'over_email_send_rate_limit':
+      return 'För många försök. Vänta en stund och försök igen.'
+    case 'weak_password':
+      return 'Lösenordet är för svagt. Välj ett längre lösenord.'
+    case 'same_password':
+      return 'Välj ett annat lösenord än det du hade förut.'
+    case 'otp_expired':
+      return 'Länken har gått ut eller redan använts. Be om en ny.'
+    case 'access_denied':
+      return 'Länken fungerar inte längre. Be om en ny.'
+  }
+
+  if (error instanceof TypeError) {
+    return 'Ingen kontakt med servern. Kontrollera internetanslutningen.'
+  }
+  return 'Något gick fel. Försök igen.'
+}

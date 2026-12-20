@@ -2,6 +2,7 @@
 
 /* Respect the iPhone notch / home indicator when running full screen. */
 body {
+  background-color: var(--color-slate-100);
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }

@@ -1,0 +1,14 @@
+import { createClient } from '@supabase/supabase-js'
+
+// Public values only (safe to expose). They are injected at build time from
+// GitHub Actions variables, or from .env.local during local development.
+const url = import.meta.env.VITE_SUPABASE_URL
+const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+
+if (!url || !publishableKey) {
+  throw new Error(
+    'Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. See .env.example.',
+  )
+}
+
+export const supabase = createClient(url, publishableKey)

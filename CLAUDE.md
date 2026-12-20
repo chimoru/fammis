@@ -87,13 +87,25 @@ supabase/
 
 ## Status
 
-- **Current phase:** 0 – Foundation (awaiting approval).
+- **Current phase:** 0 – Foundation, done (awaiting approval before phase 1).
 - **Done (phase 0):** Vite/React/TS/Tailwind scaffold, HashRouter, TanStack Query,
   PWA (injectManifest, manifest, iOS meta tags, placeholder icons), Supabase CLI and
   `supabase/` folder, workflows (CI, Supabase deploy, Pages deploy), CLAUDE.md, README.md.
-- **Remaining for phase 0:** link the local CLI to the Supabase project, add the
-  secrets, first push and verify both deploy workflows.
-- Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
+  GitHub repo created, secrets/variables set, Pages enabled, local CLI linked.
+  First deploy verified: both workflows green, site served at `/fammis/`.
+- **Next:** phase 1 – households, members, helper functions, RLS, parent login.
+- **Infrastructure notes:**
+  - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
+  - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),
+    Migrations (read/write), Database config (read), Connection pooling (read),
+    Edge Functions (read/write). Permissions cannot be changed after creation; if a
+    deploy fails with a permission error, create a new token and replace the secret.
+  - `supabase link` warns that the token cannot read secret API keys. This is expected
+    and harmless (only a version check is skipped).
+  - `db push` logs "Skipping migration .gitkeep". Harmless; remove
+    `supabase/migrations/.gitkeep` when the first migration is added.
+  - Commits in this repo use the GitHub noreply email (repo-local git config), so no
+    personal email ends up in the public history.
 - **Decisions:**
   - Supabase CLI is an npm dev dependency (`npx supabase`) so local and CI use the same version.
   - Pages deploy is a separate workflow triggered by `workflow_run` on "Supabase deploy"

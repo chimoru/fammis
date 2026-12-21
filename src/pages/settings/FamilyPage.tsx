@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import AllowanceSection from '../../components/AllowanceSection.tsx'
 import KidLoginSection from '../../components/KidLoginSection.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import MemberForm from '../../components/MemberForm.tsx'
@@ -160,6 +161,7 @@ function EditMember({ member, onDone }: { member: Member; onDone: () => void }) 
         {(updateMember.error || deleteMember.error) &&
           errorMessage(updateMember.error ?? deleteMember.error)}
       </ErrorText>
+      {member.role === 'child' && <AllowanceSection child={member} />}
       {member.role === 'child' && <KidLoginSection child={member} />}
       {canDelete && (
         <Button variant="danger" onClick={handleDelete} disabled={deleteMember.isPending}>

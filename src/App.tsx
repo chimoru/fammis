@@ -11,10 +11,9 @@ import SetPasswordPage from './pages/auth/SetPasswordPage.tsx'
 import CreateHouseholdPage from './pages/CreateHouseholdPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import KidDeviceScreen from './pages/kid/KidDeviceScreen.tsx'
-import KidPlaceholderPage from './pages/KidPlaceholderPage.tsx'
+import KidHomePage from './pages/kid/KidHomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import WeekPlanPage from './pages/plan/WeekPlanPage.tsx'
-import PlaceholderPage from './pages/PlaceholderPage.tsx'
 import ImportJsonPage from './pages/recipes/ImportJsonPage.tsx'
 import RecipeFormPage from './pages/recipes/RecipeFormPage.tsx'
 import RecipeLibraryPage from './pages/recipes/RecipeLibraryPage.tsx'
@@ -25,6 +24,10 @@ import ShoppingListPage from './pages/shopping/ShoppingListPage.tsx'
 import ShoppingListsPage from './pages/shopping/ShoppingListsPage.tsx'
 import PantryPage from './pages/settings/PantryPage.tsx'
 import SettingsPage from './pages/settings/SettingsPage.tsx'
+import ChildTasksPage from './pages/tasks/ChildTasksPage.tsx'
+import ManageTasksPage from './pages/tasks/ManageTasksPage.tsx'
+import TaskFormPage from './pages/tasks/TaskFormPage.tsx'
+import TasksOverviewPage from './pages/tasks/TasksOverviewPage.tsx'
 
 export default function App() {
   const { session, loading, mustSetPassword, kidDevice, adultLogin } = useAuth()
@@ -69,7 +72,7 @@ function SignedInApp() {
   // Signed in but not part of a household yet: first-time setup.
   if (!me) return <CreateHouseholdPage />
 
-  if (me.role === 'child') return <KidPlaceholderPage name={me.display_name} />
+  if (me.role === 'child') return <KidHomePage me={me} />
 
   return (
     <Routes>
@@ -83,7 +86,11 @@ function SignedInApp() {
         <Route path="veckoplan" element={<WeekPlanPage />} />
         <Route path="inkop" element={<ShoppingListsPage />} />
         <Route path="inkop/:id" element={<ShoppingListPage />} />
-        <Route path="uppgifter" element={<PlaceholderPage title="Uppgifter" icon="⭐" />} />
+        <Route path="uppgifter" element={<TasksOverviewPage />} />
+        <Route path="uppgifter/hantera" element={<ManageTasksPage />} />
+        <Route path="uppgifter/ny" element={<TaskFormPage />} />
+        <Route path="uppgifter/:taskId/redigera" element={<TaskFormPage />} />
+        <Route path="uppgifter/barn/:memberId" element={<ChildTasksPage />} />
         <Route path="installningar" element={<SettingsPage />} />
         <Route path="installningar/familj" element={<FamilyPage />} />
         <Route path="installningar/basvaror" element={<PantryPage />} />

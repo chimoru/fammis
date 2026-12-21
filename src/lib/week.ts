@@ -37,3 +37,8 @@ export function weekRangeLabel(monday: Date): string {
 export function dayLabel(date: Date): string {
   return format(date, 'EEEE d MMM', { locale: sv })
 }
+
+/** "24 dec" for a date key. */
+export function shortDateLabel(key: string): string {
+  return format(fromDateKey(key), 'd MMM', { locale: sv })
+}

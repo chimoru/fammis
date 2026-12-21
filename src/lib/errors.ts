@@ -48,6 +48,18 @@ export function errorMessage(error: unknown): string {
       return 'Länken har gått ut eller redan använts. Be om en ny.'
     case 'access_denied':
       return 'Länken fungerar inte längre. Be om en ny.'
+    case 'FM001':
+      return 'Hittades inte. Den kan ha tagits bort.'
+    case 'FM002':
+      return 'Uppgiften har redan ändrats. Uppdatera sidan.'
+    case 'FM003':
+      return 'Den här uppgiften kan bara bockas av på sin dag.'
+    case 'FM004':
+      return 'Veckan är inte slut än.'
+    case 'FM005':
+      return 'Veckan är redan stängd.'
+    case 'FM006':
+      return 'Veckopeng är inte påslagen för det här barnet.'
     case '23505':
       return 'Det finns redan.'
     case '23514':

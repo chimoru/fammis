@@ -22,7 +22,7 @@ export default function TasksOverviewPage() {
   const thisMonday = toDateKey(mondayOf(today))
   const fromWeek = toDateKey(addWeeks(mondayOf(today), -RESULT_WEEKS_BACK))
   const { data: members = [] } = useMembers()
-  const { data: pending = [], error: pendingError } = usePendingInstances()
+  const { data: pending = [], error: pendingError, isLoading: pendingLoading } = usePendingInstances()
   const { data: points = [] } = useWeeklyPoints(fromWeek)
   const { data: settings } = useAllowanceSettings()
   const children = members.filter((m) => m.role === 'child')
@@ -49,7 +49,10 @@ export default function TasksOverviewPage() {
           </h2>
           <ErrorText>{pendingError && errorMessage(pendingError)}</ErrorText>
           <Card className="divide-y divide-slate-100 p-0">
-            {pending.length === 0 && <p className="px-4 py-3 text-slate-500">Inget att granska just nu. 👍</p>}
+            {pendingLoading && <p className="px-4 py-3 text-slate-500">Laddar …</p>}
+            {!pendingLoading && pending.length === 0 && (
+              <p className="px-4 py-3 text-slate-500">Inget att granska just nu. 👍</p>
+            )}
             {pending.map((instance) => (
               <ParentTaskRow
                 key={instance.id}

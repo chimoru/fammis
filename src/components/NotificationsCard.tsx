@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useMe } from '../data/members.ts'
 import { errorMessage } from '../lib/errors.ts'
 import {
@@ -77,6 +78,9 @@ export default function NotificationsCard() {
             <li>Välj "Lägg till på hemskärmen".</li>
             <li>Öppna Fammis från hemskärmen och kom tillbaka hit.</li>
           </ol>
+          <Link to="/installera" className="mt-2 inline-block text-teal-700 underline">
+            Visa instruktionen med bilder
+          </Link>
         </div>
       )}
       {state === 'unsupported' && <p className="text-sm text-slate-700">Den här enheten stöder inte notiser.</p>}

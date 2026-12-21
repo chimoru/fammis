@@ -1,0 +1,39 @@
+name: Keepalive
+
+# Keeps the free Supabase project from pausing (it pauses after about a week
+# without activity) by calling the public ping() function twice a week.
+#
+# GitHub also turns off scheduled workflows in repos without activity for 60
+# days. The second step re-enables this workflow through the GitHub API, which
+# resets that timer without creating commits.
+on:
+  schedule:
+    - cron: '17 6 * * 1,4' # Monday and Thursday 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call ping()
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          response=$(curl --silent --show-error --fail --max-time 30 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "Response: $response"
+          test "$response" = "true"
+
+      - name: Keep this scheduled workflow enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"

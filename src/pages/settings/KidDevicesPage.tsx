@@ -61,7 +61,7 @@ function defaultDeviceName(): string {
 
 function MakeKidDevice() {
   const { setKidDevice } = useAuth()
-  const { data: members = [] } = useMembers()
+  const { data: members = [], isLoading } = useMembers()
   const { data: logins } = useKidLogins()
   const children = members.filter((m) => m.role === 'child')
   const childrenWithPin = children.filter((c) => logins?.get(c.id)?.has_pin)
@@ -98,6 +98,8 @@ function MakeKidDevice() {
       setBusy(false)
     }
   }
+
+  if (isLoading) return <p className="text-slate-500">Laddar …</p>
 
   if (children.length === 0) {
     return (

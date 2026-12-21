@@ -87,13 +87,26 @@ export function errorMessage(error: unknown): string {
       return 'Veckan är redan stängd.'
     case 'FM006':
       return 'Veckopeng är inte påslagen för det här barnet.'
+    case '42501':
+      return 'Du har inte behörighet att göra det.'
+    case 'PGRST301':
+    case 'session_not_found':
+    case 'refresh_token_not_found':
+      return 'Din inloggning har gått ut. Logga in igen.'
     case '23505':
       return 'Det finns redan.'
     case '23514':
       return 'Något av fälten har ett ogiltigt värde.'
   }
 
-  if (error instanceof TypeError) {
+  // Offline: browsers and Supabase report this in different ways
+  // ("Failed to fetch" in Chrome, "Load failed" in Safari, "NetworkError" in Firefox).
+  const message = (error as { message?: string } | null)?.message ?? ''
+  if (
+    error instanceof TypeError ||
+    /failed to fetch|load failed|networkerror|network request failed/i.test(message) ||
+    (typeof navigator !== 'undefined' && !navigator.onLine)
+  ) {
     return 'Ingen kontakt med servern. Kontrollera internetanslutningen.'
   }
   return 'Något gick fel. Försök igen.'

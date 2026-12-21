@@ -10,6 +10,10 @@ const base = process.env.BASE_PATH ?? '/'
 // https://vite.dev/config/
 export default defineConfig({
   base,
+  // The WebAssembly WebP encoder must not be pre-bundled by Vite (see @jsquash docs).
+  optimizeDeps: {
+    exclude: ['@jsquash/webp'],
+  },
   plugins: [
     react(),
     tailwindcss(),

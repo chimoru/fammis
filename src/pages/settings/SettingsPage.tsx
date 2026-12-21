@@ -13,22 +13,14 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Inställningar" />
       <div className="flex flex-col gap-4">
-        <Card className="p-0">
-          <Link
-            to="/installningar/familj"
-            className="flex min-h-14 items-center gap-3 px-4 py-3 text-slate-900"
-          >
-            <span className="text-2xl" aria-hidden>
-              👨‍👩‍👧‍👦
-            </span>
-            <span className="flex-1">
-              <span className="block font-medium">Familj</span>
-              <span className="block text-sm text-slate-500">{me?.household.name}</span>
-            </span>
-            <span className="text-slate-400" aria-hidden>
-              ›
-            </span>
-          </Link>
+        <Card className="divide-y divide-slate-100 p-0">
+          <SettingsLink to="/installningar/familj" icon="👨‍👩‍👧‍👦" title="Familj" subtitle={me?.household.name} />
+          <SettingsLink
+            to="/installningar/basvaror"
+            icon="🧂"
+            title="Basvaror"
+            subtitle="Sådant ni brukar ha hemma"
+          />
         </Card>
 
         <Card>
@@ -40,5 +32,32 @@ export default function SettingsPage() {
         </Card>
       </div>
     </>
+  )
+}
+
+function SettingsLink({
+  to,
+  icon,
+  title,
+  subtitle,
+}: {
+  to: string
+  icon: string
+  title: string
+  subtitle?: string
+}) {
+  return (
+    <Link to={to} className="flex min-h-14 items-center gap-3 px-4 py-3 text-slate-900">
+      <span className="text-2xl" aria-hidden>
+        {icon}
+      </span>
+      <span className="flex-1">
+        <span className="block font-medium">{title}</span>
+        {subtitle && <span className="block text-sm text-slate-500">{subtitle}</span>}
+      </span>
+      <span className="text-slate-400" aria-hidden>
+        ›
+      </span>
+    </Link>
   )
 }

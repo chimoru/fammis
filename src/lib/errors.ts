@@ -36,6 +36,10 @@ export function errorMessage(error: unknown): string {
       return 'Länken har gått ut eller redan använts. Be om en ny.'
     case 'access_denied':
       return 'Länken fungerar inte längre. Be om en ny.'
+    case '23505':
+      return 'Det finns redan.'
+    case '23514':
+      return 'Något av fälten har ett ogiltigt värde.'
   }
 
   if (error instanceof TypeError) {

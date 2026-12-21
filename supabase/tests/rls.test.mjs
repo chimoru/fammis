@@ -20,6 +20,27 @@ await db.exec(`
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
   grant usage on schema public to anon, authenticated, service_role;
+
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id), name text not null, owner uuid
+  );
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language plpgsql as $$
+    declare parts text[];
+    begin
+      parts := string_to_array(name, '/');
+      return parts[1:array_length(parts, 1) - 1];
+    end;
+  $$;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant select, insert, update, delete on storage.objects to authenticated;
+  grant all on storage.objects, storage.buckets to service_role;
 `)
 for (const file of migrationFiles) {
   await db.exec(readFileSync(new URL(file, migrationsDir), 'utf8'))
@@ -156,6 +177,126 @@ await expectOk('service_role can insert a parent member', 'service_role', null,
   `insert into public.members (household_id, user_id, display_name, role) values ('${hA}', '${uC}', 'Förälder 3', 'parent')`, affected(1))
 await expectOk('Invited parent sees household', 'authenticated', uC,
   `select * from public.members`, rows(3))
+
+// ===========================================================================
+// Phase 2: recipes, ingredients, ratings, pantry staples, recipe images
+// ===========================================================================
+console.log('\n--- Phase 2: recipes ---')
+const kidMemberId = (await db.query(`select id from public.members where user_id = '${uKid}'`)).rows[0].id
+const bMemberId = (await db.query(`select id from public.members where user_id = '${uB}'`)).rows[0].id
+const aMemberId = (await db.query(`select id from public.members where user_id = '${uA}'`)).rows[0].id
+
+// Test recipe from PLAN.md, appendix A.
+const recipeJson = JSON.stringify({
+  title: 'Kinesisk färspanna',
+  source_url: 'https://www.coop.se/recept/kinesisk-farspanna/',
+  servings: 4,
+  time_minutes: 25,
+  steps: ['Hetta upp oljan och bryn färsen.', 'Tillsätt vitlök …'],
+  tags: ['vardag', 'middag', 'köttfärs'],
+  status: 'published',
+}).replaceAll("'", "''")
+const ingredientsJson = JSON.stringify([
+  { amount: 500, unit: 'g', name: 'köttfärs', note: null, group_name: null },
+  { amount: 2, unit: 'klyfta', name: 'vitlök', note: 'rivna', group_name: null },
+  { amount: 200, unit: 'g', name: 'vitkål', note: 'eller salladskål', group_name: null },
+  { amount: null, unit: null, name: 'färsk persilja', note: null, group_name: 'Garnering' },
+]).replaceAll("'", "''")
+
+const rA = (await expectOk('A saves recipe via save_recipe', 'authenticated', uA,
+  `select public.save_recipe('${recipeJson}'::jsonb, '${ingredientsJson}'::jsonb) as id`)).rows[0].id
+await expectOk('Recipe stored with 4 ingredients in order', 'authenticated', uA,
+  `select position, amount, name, group_name from public.recipe_ingredients where recipe_id = '${rA}' order by position`,
+  (r) => r.rows.length === 4 && r.rows[0].name === 'köttfärs' && r.rows[3].amount === null && r.rows[3].group_name === 'Garnering')
+await expectOk('Recipe has household, creator and status', 'authenticated', uA,
+  `select household_id, created_by, status, tags from public.recipes where id = '${rA}'`,
+  (r) => r.rows[0].household_id === hA && r.rows[0].created_by === aMemberId && r.rows[0].status === 'published' && r.rows[0].tags.length === 3)
+
+await expectOk('A updates recipe and replaces ingredients', 'authenticated', uA,
+  `select public.save_recipe(('{"id":"${rA}","title":"Kinesisk färspanna","servings":4,"steps":[],"tags":["vardag"]}')::jsonb,
+     '[{"amount":500,"unit":"g","name":"köttfärs"},{"amount":1,"unit":"st","name":"lök"}]'::jsonb) as id`,
+  (r) => r.rows[0].id === rA)
+await expectOk('Old ingredients replaced (2 left)', 'authenticated', uA,
+  `select * from public.recipe_ingredients where recipe_id = '${rA}'`, rows(2))
+await expectOk('Status kept when not sent on update', 'authenticated', uA,
+  `select status from public.recipes where id = '${rA}'`, (r) => r.rows[0].status === 'published')
+
+await expectError('B cannot update A recipe via save_recipe', 'authenticated', uB,
+  `select public.save_recipe('{"id":"${rA}","title":"Hack"}'::jsonb, '[]'::jsonb)`)
+await expectError('Kid cannot save recipes', 'authenticated', uKid,
+  `select public.save_recipe('{"title":"Barnrecept"}'::jsonb, '[]'::jsonb)`)
+await expectError('anon cannot call save_recipe', 'anon', null,
+  `select public.save_recipe('{"title":"X"}'::jsonb, '[]'::jsonb)`)
+await expectError('A cannot insert recipe into B household', 'authenticated', uA,
+  `insert into public.recipes (household_id, title) values ('${hB}', 'Hack')`)
+await expectError('A cannot move recipe to B household', 'authenticated', uA,
+  `update public.recipes set household_id = '${hB}' where id = '${rA}'`)
+await expectOk('A sets image_path', 'authenticated', uA,
+  `update public.recipes set image_path = '${hA}/${rA}.webp' where id = '${rA}'`, affected(1))
+
+// Ratings
+await expectOk('A rates recipe for a child', 'authenticated', uA,
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${kidMemberId}', 4, '${aMemberId}')`, affected(1))
+await expectOk('A changes the rating (upsert)', 'authenticated', uA,
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${kidMemberId}', 5, '${aMemberId}')
+   on conflict (recipe_id, member_id) do update set rating = excluded.rating, rated_by = excluded.rated_by`, affected(1))
+await expectOk('A rates for self', 'authenticated', uA,
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${aMemberId}', 3, '${aMemberId}')`, affected(1))
+await expectError('A cannot rate for member of B household', 'authenticated', uA,
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${bMemberId}', 3, '${aMemberId}')`)
+await expectOk('Remove own rating', 'authenticated', uA,
+  `delete from public.recipe_ratings where recipe_id = '${rA}' and member_id = '${aMemberId}'`, affected(1))
+await expectError('rated_by must be the caller', 'authenticated', uA,
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${aMemberId}', 3, '${kidMemberId}')`)
+await expectOk('A rates for self again', 'authenticated', uA,
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${aMemberId}', 3, '${aMemberId}')`, affected(1))
+await expectError('Rating must be 1-5', 'authenticated', uA,
+  `update public.recipe_ratings set rating = 6 where member_id = '${aMemberId}'`)
+
+// Pantry staples
+await expectOk('A adds pantry staple', 'authenticated', uA,
+  `insert into public.pantry_staples (household_id, name) values ('${hA}', 'Salt')`, affected(1))
+await expectError('Duplicate staple (case/space) rejected', 'authenticated', uA,
+  `insert into public.pantry_staples (household_id, name) values ('${hA}', ' salt ')`)
+await expectError('A cannot add staple to B household', 'authenticated', uA,
+  `insert into public.pantry_staples (household_id, name) values ('${hB}', 'Peppar')`)
+
+// Isolation: other household, kids and anon see nothing
+for (const table of ['recipes', 'recipe_ingredients', 'recipe_ratings', 'pantry_staples']) {
+  await expectOk(`B sees no A rows in ${table}`, 'authenticated', uB, `select * from public.${table}`, rows(0))
+  await expectOk(`Kid sees 0 rows in ${table}`, 'authenticated', uKid, `select * from public.${table}`, rows(0))
+  await expectError(`anon cannot read ${table}`, 'anon', null, `select * from public.${table}`)
+}
+await expectError('Kid cannot add pantry staple', 'authenticated', uKid,
+  `insert into public.pantry_staples (household_id, name) values ('${hA}', 'Godis')`)
+await expectOk('Kid cannot delete recipes (0 rows)', 'authenticated', uKid,
+  `delete from public.recipes`, affected(0))
+
+// Storage: recipe images
+await expectOk('Bucket recipe-images exists and is private', 'service_role', null,
+  `select public from storage.buckets where id = 'recipe-images'`, (r) => r.rows[0]?.public === false)
+await expectOk('A uploads image to own household folder', 'authenticated', uA,
+  `insert into storage.objects (bucket_id, name) values ('recipe-images', '${hA}/${rA}.webp')`, affected(1))
+await expectError('A cannot upload to B household folder', 'authenticated', uA,
+  `insert into storage.objects (bucket_id, name) values ('recipe-images', '${hB}/x.webp')`)
+await expectError('Kid cannot upload images', 'authenticated', uKid,
+  `insert into storage.objects (bucket_id, name) values ('recipe-images', '${hA}/kid.webp')`)
+await expectOk('A sees own image', 'authenticated', uA,
+  `select * from storage.objects where bucket_id = 'recipe-images'`, rows(1))
+await expectOk('B sees no A images', 'authenticated', uB,
+  `select * from storage.objects where bucket_id = 'recipe-images'`, rows(0))
+await expectOk('Kid sees no images', 'authenticated', uKid,
+  `select * from storage.objects where bucket_id = 'recipe-images'`, rows(0))
+await expectOk('A deletes own image', 'authenticated', uA,
+  `delete from storage.objects where name = '${hA}/${rA}.webp'`, affected(1))
+
+// Deleting a recipe removes its ingredients and ratings
+await expectOk('A deletes recipe', 'authenticated', uA,
+  `delete from public.recipes where id = '${rA}'`, affected(1))
+await expectOk('Ingredients and ratings cascade-deleted', 'service_role', null,
+  `select (select count(*) from public.recipe_ingredients where recipe_id = '${rA}')::int
+        + (select count(*) from public.recipe_ratings where recipe_id = '${rA}')::int as n`,
+  (r) => r.rows[0].n === 0)
 
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

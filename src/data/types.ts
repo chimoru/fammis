@@ -95,3 +95,42 @@ export interface IngredientInput {
   note: string | null
   group_name: string | null
 }
+
+export interface MealPlanEntry {
+  id: string
+  household_id: string
+  date: string
+  recipe_id: string | null
+  free_text: string | null
+  servings: number | null
+  created_at: string
+}
+
+export interface MealPlanEntryWithRecipe extends MealPlanEntry {
+  recipe: Pick<Recipe, 'id' | 'title' | 'servings' | 'image_path'> | null
+}
+
+export interface ShoppingList {
+  id: string
+  household_id: string
+  week_start: string | null
+  title: string
+  created_at: string
+}
+
+export interface ShoppingListItem {
+  id: string
+  list_id: string
+  name: string
+  amount: number | null
+  unit: string | null
+  note: string | null
+  checked: boolean
+  source: 'plan' | 'manual'
+  position: number
+  created_at: string
+}
+
+export interface ShoppingListWithItems extends ShoppingList {
+  shopping_list_items: ShoppingListItem[]
+}

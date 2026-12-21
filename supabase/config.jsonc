@@ -532,6 +532,24 @@
       "verify_jwt": false,
       "import_map": "./functions/notify-parents/deno.json",
       "entrypoint": "./functions/notify-parents/index.ts"
+    },
+    "import-recipe-url": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/import-recipe-url/deno.json",
+      "entrypoint": "./functions/import-recipe-url/index.ts"
+    },
+    "drive-import": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/drive-import/deno.json",
+      "entrypoint": "./functions/drive-import/index.ts"
+    },
+    "save-recipe-link": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/save-recipe-link/deno.json",
+      "entrypoint": "./functions/save-recipe-link/index.ts"
     }
   }
 }

@@ -14,7 +14,7 @@ import KidDeviceScreen from './pages/kid/KidDeviceScreen.tsx'
 import KidHomePage from './pages/kid/KidHomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import WeekPlanPage from './pages/plan/WeekPlanPage.tsx'
-import ImportJsonPage from './pages/recipes/ImportJsonPage.tsx'
+import ImportPage from './pages/recipes/ImportPage.tsx'
 import RecipeFormPage from './pages/recipes/RecipeFormPage.tsx'
 import RecipeLibraryPage from './pages/recipes/RecipeLibraryPage.tsx'
 import RecipePage from './pages/recipes/RecipePage.tsx'
@@ -80,7 +80,7 @@ function SignedInApp() {
         <Route index element={<HomePage />} />
         <Route path="recept" element={<RecipeLibraryPage />} />
         <Route path="recept/ny" element={<RecipeFormPage />} />
-        <Route path="recept/importera" element={<ImportJsonPage />} />
+        <Route path="recept/importera" element={<ImportPage />} />
         <Route path="recept/:id" element={<RecipePage />} />
         <Route path="recept/:id/redigera" element={<RecipeFormPage />} />
         <Route path="veckoplan" element={<WeekPlanPage />} />

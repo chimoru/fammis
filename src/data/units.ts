@@ -23,7 +23,4 @@ export function formatAmount(amount: number | null): string {
   return amount.toLocaleString('sv-SE', { maximumFractionDigits: 2 })
 }
 
-/** Lower-case, trimmed, unique tags. */
-export function normalizeTags(tags: string[]): string[] {
-  return [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))]
-}
+export { normalizeTags } from '../../supabase/functions/_shared/recipeFormat.ts'

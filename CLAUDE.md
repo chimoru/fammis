@@ -129,8 +129,11 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `hashed_token` from `generateLink({ type: 'magiclink' })` (no email is sent) and the app
   calls `verifyOtp`. The device token is in localStorage (`src/auth/kidDevice.ts`); a
   revoked device is detected via `kid-profiles` (401 `device_revoked`) and cleared.
-- **Tasks and points:** `tasks` (daily with ISO weekdays 1–7, weekly, once) are archived,
-  never deleted. `ensure_task_instances(week)` is called whenever a week is shown
+- **Tasks and points:** `tasks` (daily with ISO weekdays 1–7, weekly, once) are normally
+  archived (`active = false`, keeps history). Parents can also delete one for good with
+  `delete_task()` (security definer, parents of the household only): its instances go with
+  it (on delete cascade), so its points leave `weekly_points`; closed `allowance_weeks` keep
+  their locked result. Direct DELETE on `tasks` is not granted. `ensure_task_instances(week)` is called whenever a week is shown
   (`useWeekInstances`); it creates missing instances (not before the task's creation day,
   weekly ones due Sunday) and removes not-yet-done instances from today on that no
   longer match. Children change instances only via `complete_task` / `undo_complete`
@@ -265,6 +268,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   sticker task cards, "Veckans uppdrag", celebration), kid avatar picker, pixel-art
   avatars everywhere, redesigned profile picker and PIN pad. Design canvas: claude.ai
   artifact "Fammis – barnvyn (designförslag)". RLS tests: 278 cases.
+- **Delete tasks (branch feat/delete-tasks):** `delete_task()` + "Ta bort" on the task form
+  and in the archived list. RLS tests: 291 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

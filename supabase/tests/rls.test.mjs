@@ -753,5 +753,25 @@ await expectError('anon cannot call set_my_avatar', 'anon', null, `select public
 await expectError('User without household cannot call set_my_avatar', 'authenticated', '00000000-0000-0000-0000-0000000000ff',
   `select public.set_my_avatar('fox', '#FF8A3D')`)
 
+console.log('\n--- Delete tasks ---')
+const delTask = (await expectOk('Parent creates a task to delete', 'authenticated', uA, insertTask(kid2, 'Testuppgift', 'daily'))).rows[0].id
+await expectOk('Instances are created for it', 'authenticated', uA, `select public.ensure_task_instances('${monday}')`)
+const delToday = await inst(delTask, today)
+await expectOk('Parent approves it (10 points)', 'authenticated', uA, `select public.approve_task('${delToday}')`)
+const kid2Points = async () => (await db.query(
+  `select coalesce(sum(points), 0)::int as p from public.weekly_points where member_id = '${kid2}'`)).rows[0].p
+const pointsBefore = await kid2Points()
+await expectError('Kid cannot delete a task', 'authenticated', uKid2, `select public.delete_task('${delTask}')`)
+await expectError('Other household cannot delete it', 'authenticated', uB, `select public.delete_task('${delTask}')`)
+await expectError('anon cannot delete it', 'anon', null, `select public.delete_task('${delTask}')`)
+await expectError('Unknown task is rejected', 'authenticated', uA, `select public.delete_task('00000000-0000-0000-0000-0000000000aa')`)
+await expectOk('Task still exists after the rejected attempts', 'service_role', null,
+  `select id from public.tasks where id = '${delTask}'`, rows(1))
+await expectOk('Parent deletes the done task', 'authenticated', uA, `select public.delete_task('${delTask}')`)
+await expectOk('Task is gone', 'service_role', null, `select id from public.tasks where id = '${delTask}'`, rows(0))
+await expectOk('Its instances are gone', 'service_role', null,
+  `select id from public.task_instances where task_id = '${delTask}'`, rows(0))
+report('Its points are gone from weekly_points', (await kid2Points()) === pointsBefore - 10, `before ${pointsBefore}, after ${await kid2Points()}`)
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

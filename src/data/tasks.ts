@@ -66,7 +66,7 @@ export function useSaveTask() {
   })
 }
 
-/** Archive (false) or restore (true) a task. Tasks are never deleted. */
+/** Archive (false) or restore (true) a task. Archiving keeps its history and points. */
 export function useSetTaskActive() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -77,6 +77,25 @@ export function useSetTaskActive() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.tasks })
       queryClient.invalidateQueries({ queryKey: keys.instances })
+    },
+  })
+}
+
+/**
+ * Delete a task for good, with every time it was done and the points it gave
+ * (delete_task RPC, parents only). Closed weeks keep their locked result.
+ */
+export function useDeleteTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('delete_task', { p_task_id: id })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.tasks })
+      queryClient.invalidateQueries({ queryKey: keys.instances })
+      queryClient.invalidateQueries({ queryKey: keys.points })
     },
   })
 }
@@ -176,3 +195,10 @@ export function scheduleLabel(task: Pick<Task, 'recurrence' | 'weekdays' | 'once
 }
 
 export { WEEKDAY_NAMES }
+
+/** Asks before deleting: it cannot be undone and the points disappear. */
+export function confirmDeleteTask(title: string): boolean {
+  return window.confirm(
+    `Ta bort "${title}" helt?\n\nAlla gånger den gjorts och poängen den gett försvinner också. Det går inte att ångra.`,
+  )
+}

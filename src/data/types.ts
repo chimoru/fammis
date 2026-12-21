@@ -134,3 +134,63 @@ export interface ShoppingListItem {
 export interface ShoppingListWithItems extends ShoppingList {
   shopping_list_items: ShoppingListItem[]
 }
+
+export type TaskRecurrence = 'daily' | 'weekly' | 'once'
+export type TaskStatus = 'todo' | 'pending' | 'approved'
+
+export interface Task {
+  id: string
+  household_id: string
+  member_id: string
+  title: string
+  emoji: string | null
+  points: number
+  recurrence: TaskRecurrence
+  /** ISO weekdays for daily tasks: 1 = Monday … 7 = Sunday. */
+  weekdays: number[]
+  once_date: string | null
+  active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskInstance {
+  id: string
+  household_id: string
+  task_id: string
+  member_id: string
+  due_date: string
+  status: TaskStatus
+  completed_at: string | null
+  reviewed_by: string | null
+  reviewed_at: string | null
+  points_awarded: number | null
+  rejected_count: number
+  created_at: string
+}
+
+export interface TaskInstanceWithTask extends TaskInstance {
+  task: Pick<Task, 'id' | 'title' | 'emoji' | 'points' | 'recurrence'>
+}
+
+export interface AllowanceSettings {
+  member_id: string
+  weekly_amount: number
+  points_goal: number
+  active: boolean
+  updated_by: string | null
+  updated_at: string
+}
+
+export interface AllowanceWeek {
+  member_id: string
+  week_start: string
+  points: number
+  amount: number
+  goal: number
+  reached: boolean
+  paid_at: string | null
+  paid_by: string | null
+  created_at: string
+}

@@ -53,11 +53,12 @@ src/
   App.tsx               Top-level routing: login / set password / household setup / parent tabs
   auth/                 Session state (AuthProvider, useAuth) and email-link redirect handling
   data/                 Row types and TanStack Query hooks per table (members, recipes,
-                        pantry, mealPlan, shopping), recipeJson.ts (appendix A parser),
+                        pantry, mealPlan, shopping, kids, tasks, allowance),
+                        recipeJson.ts (appendix A parser),
                         shoppingList.ts (list generation), units.ts, ratings.ts
   components/           Shared UI (ui.tsx, ParentLayout with tab bar, forms)
   pages/                One component per page (auth/, settings/, recipes/, plan/,
-                        shopping/, kid/)
+                        shopping/, tasks/, kid/)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
   lib/errors.ts         Translates errors to Swedish messages
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
@@ -119,6 +120,16 @@ supabase/
   `hashed_token` from `generateLink({ type: 'magiclink' })` (no email is sent) and the app
   calls `verifyOtp`. The device token is in localStorage (`src/auth/kidDevice.ts`); a
   revoked device is detected via `kid-profiles` (401 `device_revoked`) and cleared.
+- **Tasks and points:** `tasks` (daily with ISO weekdays 1–7, weekly, once) are archived,
+  never deleted. `ensure_task_instances(week)` is called whenever a week is shown
+  (`useWeekInstances`); it creates missing instances (not before the task's creation day,
+  weekly ones due Sunday) and removes not-yet-done instances from today on that no
+  longer match. Children change instances only via `complete_task` / `undo_complete`
+  (only on the due day; weekly tasks all week, Stockholm time); parents via
+  `approve_task` (also from todo = "done on the child's behalf") / `reject_task`.
+  `weekly_points` is a security-invoker view. Allowance: `allowance_settings` (upserted),
+  `close_allowance_week` locks the result (threshold rule), `mark_allowance_paid`. RPC
+  errors use custom SQLSTATEs FM001–FM006, mapped in `src/lib/errors.ts`.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -158,7 +169,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 
 ## Status
 
-- **Current phase:** 4 – Kid login and iPad mode (in review, not yet tested by the user).
+- **Current phase:** 5 – Tasks and points (in review, awaiting approval).
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
 - **Phase 1:** done and tested in production (households, members, RLS helpers,
   `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
@@ -181,9 +192,14 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   PIN / remove login; Settings → Kids' device ("Barnens enhet": mode choice, register,
   revoke); kids'
   screens (auto sign-in, profile picker, PIN pad, lock, switch profile, adult login).
-  RLS tests: 159 cases. Edge Functions are type-checked with Deno but untested against
-  the real project until deployed.
-- **Next:** phase 5 – tasks and points.
+  RLS tests: 159 cases. Merged, deployed and tested in production. UI wording is
+  "Barnens enhet" (iPad or phone).
+- **Phase 5 (this branch):** `tasks`, `task_instances`, `weekly_points`, `allowance_settings`,
+  `allowance_weeks` + RPCs; Uppgifter tab (review list, week results with close/pay,
+  points per child, child's week, manage tasks), allowance settings under Family → child,
+  kid home page (week strip, today open, "Veckans uppdrag", allowance meter with points
+  "på väg in"). RLS tests: 240 cases.
+- **Next:** phase 6 – notifications and badge.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),

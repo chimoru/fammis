@@ -473,5 +473,181 @@ await expectOk('Secrets and device gone with the member', 'service_role', null,
         + (select count(*) from public.kid_devices where id = '${singleDevice}')::int as n`,
   (r) => r.rows[0].n === 0)
 
+// ===========================================================================
+// Phase 5: tasks, instances, points and allowance
+// ===========================================================================
+console.log('\n--- Phase 5: tasks and allowance ---')
+const uKid2 = '00000000-0000-0000-0000-0000000000e2'
+const uKid3 = '00000000-0000-0000-0000-0000000000e3'
+await db.exec(`insert into auth.users (id) values ('${uKid2}'), ('${uKid3}')`)
+const kid2 = (await db.query(`insert into public.members (household_id, user_id, display_name, role)
+  values ('${hA}', '${uKid2}', 'Barn 2', 'child') returning id`)).rows[0].id
+const kid3 = (await db.query(`insert into public.members (household_id, user_id, display_name, role)
+  values ('${hA}', '${uKid3}', 'Barn 3', 'child') returning id`)).rows[0].id
+const dkey = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10))
+const today = dkey((await db.query(`select public.stockholm_today() as d`)).rows[0].d)
+const monday = dkey((await db.query(`select date_trunc('week', public.stockholm_today())::date as d`)).rows[0].d)
+const sunday = dkey((await db.query(`select (date_trunc('week', public.stockholm_today())::date + 6) as d`)).rows[0].d)
+const lastMonday = dkey((await db.query(`select (date_trunc('week', public.stockholm_today())::date - 7) as d`)).rows[0].d)
+console.log(`(today ${today}, week ${monday}..${sunday})`)
+
+const insertTask = (memberId, title, recurrence, extra = '') =>
+  `insert into public.tasks (household_id, member_id, title, emoji, points, recurrence, created_by${extra ? ', ' + extra.split('=')[0] : ''})
+   values ('${hA}', '${memberId}', '${title}', '⭐', 10, '${recurrence}', '${aMemberId}'${extra ? ', ' + extra.split('=')[1] : ''}) returning id`
+const dailyTask = (await expectOk('Parent creates a daily task', 'authenticated', uA, insertTask(kid2, 'Bädda sängen', 'daily'))).rows[0].id
+const weeklyTask = (await expectOk('Parent creates a weekly task', 'authenticated', uA, insertTask(kid2, 'Städa rummet', 'weekly'))).rows[0].id
+const onceTask = (await expectOk('Parent creates a one-off task today', 'authenticated', uA,
+  insertTask(kid2, 'Hjälpa till', 'once', `once_date='${today}'`))).rows[0].id
+const kid3Task = (await expectOk('Parent creates a task for a sibling', 'authenticated', uA, insertTask(kid3, 'Duka', 'daily'))).rows[0].id
+await expectError('Kid cannot create tasks', 'authenticated', uKid2, insertTask(kid2, 'Godis', 'daily'))
+await expectError('Task for a parent member rejected', 'authenticated', uA, insertTask(aMemberId, 'X', 'daily'))
+await expectError('One-off task needs a date', 'authenticated', uA, insertTask(kid2, 'X', 'once'))
+await expectError('Weekday must be 1-7', 'authenticated', uA,
+  insertTask(kid2, 'X', 'daily', `weekdays='{0,8}'`))
+await expectError('Parent cannot delete tasks (history)', 'authenticated', uA,
+  `delete from public.tasks where id = '${dailyTask}'`)
+
+// Pretend the tasks were created a month ago so the whole week is generated.
+await db.exec(`update public.tasks set created_at = now() - interval '30 days'`)
+
+await expectOk('ensure_task_instances creates the week (7+1+1+7)', 'authenticated', uA,
+  `select public.ensure_task_instances('${today}') as n`, (r) => r.rows[0].n === 16)
+await expectOk('ensure_task_instances is idempotent', 'authenticated', uA,
+  `select public.ensure_task_instances('${monday}') as n`, (r) => r.rows[0].n === 0)
+await expectOk('Weekly task is due on Sunday', 'authenticated', uA,
+  `select due_date from public.task_instances where task_id = '${weeklyTask}'`,
+  (r) => r.rows.length === 1 && dkey(r.rows[0].due_date) === sunday)
+await expectOk('Kid ensure adds nothing new', 'authenticated', uKid2,
+  `select public.ensure_task_instances('${monday}') as n`, (r) => r.rows[0].n === 0)
+await expectOk('Kid sees only own instances (9)', 'authenticated', uKid2,
+  `select * from public.task_instances`, rows(9))
+await expectOk('Kid sees only own tasks (3)', 'authenticated', uKid2, `select * from public.tasks`, rows(3))
+await expectOk('Other household sees no tasks', 'authenticated', uB, `select * from public.tasks`, rows(0))
+await expectOk('Other household ensure creates nothing for A', 'authenticated', uB,
+  `select public.ensure_task_instances('${monday}') as n`, (r) => r.rows[0].n === 0)
+
+const inst = async (taskId, date) =>
+  (await db.query(`select id from public.task_instances where task_id = '${taskId}' and due_date = '${date}'`)).rows[0]?.id
+const todayDaily = await inst(dailyTask, today)
+const otherDay = (await db.query(`select id from public.task_instances where task_id = '${dailyTask}' and due_date <> '${today}' limit 1`)).rows[0].id
+const weeklyInst = await inst(weeklyTask, sunday)
+const onceInst = await inst(onceTask, today)
+const kid3Today = await inst(kid3Task, today)
+
+// Child: complete / undo
+await expectOk('Kid completes today\'s task', 'authenticated', uKid2, `select public.complete_task('${todayDaily}')`)
+await expectOk('Status is pending', 'authenticated', uKid2,
+  `select status, completed_at from public.task_instances where id = '${todayDaily}'`,
+  (r) => r.rows[0].status === 'pending' && r.rows[0].completed_at !== null)
+await expectError('Completing twice is rejected', 'authenticated', uKid2, `select public.complete_task('${todayDaily}')`)
+await expectError('Kid cannot complete another day', 'authenticated', uKid2, `select public.complete_task('${otherDay}')`)
+await expectOk('Weekly task can be completed any day of the week', 'authenticated', uKid2, `select public.complete_task('${weeklyInst}')`)
+await expectError('Kid cannot complete a sibling\'s task', 'authenticated', uKid2, `select public.complete_task('${kid3Today}')`)
+await expectError('Parent cannot use complete_task', 'authenticated', uA, `select public.complete_task('${onceInst}')`)
+await expectOk('Kid undoes', 'authenticated', uKid2, `select public.undo_complete('${todayDaily}')`)
+await expectOk('Status back to todo', 'authenticated', uKid2,
+  `select status from public.task_instances where id = '${todayDaily}'`, (r) => r.rows[0].status === 'todo')
+await expectError('Undo of a todo task is rejected', 'authenticated', uKid2, `select public.undo_complete('${todayDaily}')`)
+await expectError('Kid cannot change instances directly', 'authenticated', uKid2,
+  `update public.task_instances set status = 'approved' where id = '${todayDaily}'`)
+await expectError('Parent cannot change instances directly', 'authenticated', uA,
+  `update public.task_instances set points_awarded = 999 where id = '${todayDaily}'`)
+
+// Parent: reject / approve
+await expectOk('Kid completes again', 'authenticated', uKid2, `select public.complete_task('${todayDaily}')`)
+await expectOk('Parent rejects ("Ej utfört")', 'authenticated', uA, `select public.reject_task('${todayDaily}')`)
+await expectOk('Rejected: todo with rejected_count 1', 'authenticated', uA,
+  `select status, rejected_count from public.task_instances where id = '${todayDaily}'`,
+  (r) => r.rows[0].status === 'todo' && r.rows[0].rejected_count === 1)
+await expectError('Reject needs a pending task', 'authenticated', uA, `select public.reject_task('${todayDaily}')`)
+await expectOk('Kid completes once more', 'authenticated', uKid2, `select public.complete_task('${todayDaily}')`)
+await expectOk('Parent approves', 'authenticated', uA, `select public.approve_task('${todayDaily}')`)
+await expectOk('Approved with the task\'s points', 'authenticated', uA,
+  `select status, points_awarded, reviewed_by from public.task_instances where id = '${todayDaily}'`,
+  (r) => r.rows[0].status === 'approved' && r.rows[0].points_awarded === 10 && r.rows[0].reviewed_by === aMemberId)
+await expectError('Approving twice is rejected', 'authenticated', uA, `select public.approve_task('${todayDaily}')`)
+await expectOk('Parent marks a todo task done on the child\'s behalf', 'authenticated', uA, `select public.approve_task('${onceInst}')`)
+await expectOk('Parent approves the weekly task', 'authenticated', uA, `select public.approve_task('${weeklyInst}')`)
+await expectError('Kid cannot approve', 'authenticated', uKid2, `select public.approve_task('${kid3Today}')`)
+await expectError('Kid cannot reject', 'authenticated', uKid2, `select public.reject_task('${kid3Today}')`)
+await expectError('Other household cannot approve A tasks', 'authenticated', uB, `select public.approve_task('${kid3Today}')`)
+await expectError('Undo after approval is rejected', 'authenticated', uKid2, `select public.undo_complete('${todayDaily}')`)
+
+// weekly_points view
+await expectOk('Kid sees own weekly points (30)', 'authenticated', uKid2,
+  `select member_id, points from public.weekly_points`,
+  (r) => r.rows.length === 1 && r.rows[0].member_id === kid2 && r.rows[0].points === 30)
+await expectOk('Sibling does not see the points', 'authenticated', uKid3, `select * from public.weekly_points`, rows(0))
+await expectOk('Parent sees household points', 'authenticated', uA, `select * from public.weekly_points`, rows(1))
+await expectOk('Other household sees no points', 'authenticated', uB, `select * from public.weekly_points`, rows(0))
+await expectError('anon cannot read weekly_points', 'anon', null, `select * from public.weekly_points`)
+
+// Archiving removes not-yet-done instances from today on, keeps history.
+await expectOk('Parent archives the sibling\'s task', 'authenticated', uA,
+  `update public.tasks set active = false where id = '${kid3Task}'`, affected(1))
+await expectOk('ensure removes its open instances from today', 'authenticated', uA,
+  `select public.ensure_task_instances('${monday}') as n`)
+await expectOk('Only instances before today remain', 'service_role', null,
+  `select count(*)::int as n, bool_and(due_date < '${today}') as past from public.task_instances where task_id = '${kid3Task}'`,
+  (r) => r.rows[0].n === 0 || r.rows[0].past === true)
+await expectOk('Approved instances are never removed', 'service_role', null,
+  `select count(*)::int as n from public.task_instances where status = 'approved'`, (r) => r.rows[0].n === 3)
+
+// Allowance settings (supabase-js upsert form)
+const upsertAllowance = (memberId, amount, goal, active, by) =>
+  `insert into public.allowance_settings (member_id, weekly_amount, points_goal, active, updated_by)
+   values ('${memberId}', ${amount}, ${goal}, ${active}, '${by}')
+   on conflict (member_id) do update set member_id = excluded.member_id, weekly_amount = excluded.weekly_amount,
+     points_goal = excluded.points_goal, active = excluded.active, updated_by = excluded.updated_by`
+await expectOk('Parent sets allowance (upsert, new)', 'authenticated', uA, upsertAllowance(kid2, 50, 20, true, aMemberId), affected(1))
+await expectOk('Parent changes allowance (upsert, existing)', 'authenticated', uA, upsertAllowance(kid2, 50, 25, true, aMemberId), affected(1))
+await expectOk('Parent sets inactive allowance for sibling', 'authenticated', uA, upsertAllowance(kid3, 30, 40, false, aMemberId), affected(1))
+await expectError('Kid cannot change own allowance', 'authenticated', uKid2, upsertAllowance(kid2, 999, 1, true, kid2))
+await expectError('Other household cannot set A allowance', 'authenticated', uB, upsertAllowance(kid2, 1, 1, true, bMemberId))
+await expectError('No allowance for a parent member', 'authenticated', uA, upsertAllowance(aMemberId, 1, 1, true, aMemberId))
+await expectOk('Kid reads own allowance', 'authenticated', uKid2, `select * from public.allowance_settings`,
+  (r) => r.rows.length === 1 && r.rows[0].member_id === kid2)
+await expectOk('Sibling reads only own allowance', 'authenticated', uKid3, `select member_id from public.allowance_settings`,
+  (r) => r.rows.length === 1 && r.rows[0].member_id === kid3)
+await expectOk('Other household reads none', 'authenticated', uB, `select * from public.allowance_settings`, rows(0))
+
+// Close the week and mark as paid
+await db.exec(`insert into public.task_instances (household_id, task_id, member_id, due_date, status, points_awarded)
+  values ('${hA}', '${dailyTask}', '${kid2}', '${lastMonday}', 'approved', 30)`)
+await expectError('Cannot close the current week', 'authenticated', uA,
+  `select * from public.close_allowance_week('${kid2}', '${monday}')`)
+await expectOk('Parent closes last week', 'authenticated', uA,
+  `select * from public.close_allowance_week('${kid2}', '${lastMonday}')`,
+  (r) => r.rows[0].points === 30 && r.rows[0].goal === 25 && r.rows[0].reached === true && Number(r.rows[0].amount) === 50)
+await expectError('Closing twice is rejected', 'authenticated', uA,
+  `select * from public.close_allowance_week('${kid2}', '${lastMonday}')`)
+await expectError('Cannot close when allowance is off', 'authenticated', uA,
+  `select * from public.close_allowance_week('${kid3}', '${lastMonday}')`)
+await expectError('Kid cannot close a week', 'authenticated', uKid2,
+  `select * from public.close_allowance_week('${kid2}', '${lastMonday}')`)
+await expectError('Other household cannot close A weeks', 'authenticated', uB,
+  `select * from public.close_allowance_week('${kid2}', '${lastMonday}')`)
+await expectError('Kid cannot write allowance_weeks', 'authenticated', uKid2,
+  `update public.allowance_weeks set paid_at = now()`)
+await expectOk('Other household cannot mark as paid', 'authenticated', uB,
+  `select public.mark_allowance_paid('${kid2}', '${lastMonday}') as ok`, (r) => r.rows[0].ok === false)
+await expectOk('Parent marks as paid', 'authenticated', uA,
+  `select public.mark_allowance_paid('${kid2}', '${lastMonday}') as ok`, (r) => r.rows[0].ok === true)
+await expectOk('Marking twice returns false', 'authenticated', uA,
+  `select public.mark_allowance_paid('${kid2}', '${lastMonday}') as ok`, (r) => r.rows[0].ok === false)
+await expectOk('Kid sees own closed, paid week', 'authenticated', uKid2,
+  `select paid_at, paid_by from public.allowance_weeks`,
+  (r) => r.rows.length === 1 && r.rows[0].paid_at !== null && r.rows[0].paid_by === aMemberId)
+await expectOk('Sibling sees no closed weeks', 'authenticated', uKid3, `select * from public.allowance_weeks`, rows(0))
+
+for (const table of ['tasks', 'task_instances', 'allowance_settings', 'allowance_weeks']) {
+  await expectError(`anon cannot read ${table}`, 'anon', null, `select * from public.${table}`)
+}
+for (const fn of [`ensure_task_instances('${monday}')`, `complete_task('${todayDaily}')`, `approve_task('${todayDaily}')`]) {
+  await expectError(`anon cannot call ${fn.split('(')[0]}`, 'anon', null, `select public.${fn}`)
+}
+// Kids still see no food data.
+await expectOk('Kid 2 sees no recipes', 'authenticated', uKid2, `select * from public.recipes`, rows(0))
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

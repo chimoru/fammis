@@ -1,0 +1,178 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addDays } from 'date-fns'
+import { fromDateKey, toDateKey } from '../lib/week.ts'
+import { supabase } from '../lib/supabase.ts'
+import type { Task, TaskInstanceWithTask, TaskRecurrence } from './types.ts'
+
+const keys = {
+  tasks: ['tasks'] as const,
+  instances: ['task-instances'] as const,
+  week: (weekStart: string, memberId?: string) => ['task-instances', 'week', weekStart, memberId ?? 'all'] as const,
+  pending: ['task-instances', 'pending'] as const,
+  points: ['weekly-points'] as const,
+}
+
+const INSTANCE_SELECT = '*, task:tasks(id, title, emoji, points, recurrence)'
+
+/** Tasks the caller may see (parents: all in the household; a child: its own). */
+export function useTasks() {
+  return useQuery({
+    queryKey: keys.tasks,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('tasks').select('*').order('title')
+      if (error) throw error
+      return data as Task[]
+    },
+  })
+}
+
+export interface TaskInput {
+  id?: string
+  householdId: string
+  memberId: string
+  createdBy: string
+  title: string
+  emoji: string | null
+  points: number
+  recurrence: TaskRecurrence
+  weekdays: number[]
+  onceDate: string | null
+}
+
+export function useSaveTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: TaskInput) => {
+      const fields = {
+        member_id: input.memberId,
+        title: input.title,
+        emoji: input.emoji,
+        points: input.points,
+        recurrence: input.recurrence,
+        weekdays: input.weekdays,
+        once_date: input.recurrence === 'once' ? input.onceDate : null,
+      }
+      const { error } = input.id
+        ? await supabase.from('tasks').update(fields).eq('id', input.id)
+        : await supabase
+            .from('tasks')
+            .insert({ ...fields, household_id: input.householdId, created_by: input.createdBy })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.tasks })
+      queryClient.invalidateQueries({ queryKey: keys.instances })
+    },
+  })
+}
+
+/** Archive (false) or restore (true) a task. Tasks are never deleted. */
+export function useSetTaskActive() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { id: string; active: boolean }) => {
+      const { error } = await supabase.from('tasks').update({ active: input.active }).eq('id', input.id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.tasks })
+      queryClient.invalidateQueries({ queryKey: keys.instances })
+    },
+  })
+}
+
+/**
+ * The instances of one week (optionally one member). Creates missing instances
+ * first with ensure_task_instances(), as PLAN.md says, whenever a week is shown.
+ */
+export function useWeekInstances(weekStart: string, memberId?: string, refetchInterval?: number) {
+  return useQuery({
+    queryKey: keys.week(weekStart, memberId),
+    refetchInterval,
+    queryFn: async () => {
+      const { error: ensureError } = await supabase.rpc('ensure_task_instances', { p_week_start: weekStart })
+      if (ensureError) throw ensureError
+      let query = supabase
+        .from('task_instances')
+        .select(INSTANCE_SELECT)
+        .gte('due_date', weekStart)
+        .lte('due_date', toDateKey(addDays(fromDateKey(weekStart), 6)))
+        .order('due_date')
+      if (memberId) query = query.eq('member_id', memberId)
+      const { data, error } = await query
+      if (error) throw error
+      return data as TaskInstanceWithTask[]
+    },
+  })
+}
+
+/** Everything waiting for a parent's review ("Att granska"), oldest first. */
+export function usePendingInstances() {
+  return useQuery({
+    queryKey: keys.pending,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('task_instances')
+        .select(INSTANCE_SELECT)
+        .eq('status', 'pending')
+        .order('due_date')
+        .order('completed_at')
+      if (error) throw error
+      return data as TaskInstanceWithTask[]
+    },
+  })
+}
+
+/** Approved points per member for the weeks from `fromWeek` on: Map "member|week" → points. */
+export function useWeeklyPoints(fromWeek: string) {
+  return useQuery({
+    queryKey: [...keys.points, fromWeek],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('weekly_points')
+        .select('member_id, week_start, points')
+        .gte('week_start', fromWeek)
+      if (error) throw error
+      return data as { member_id: string; week_start: string; points: number }[]
+    },
+  })
+}
+
+function useInstanceMutation(rpc: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (instanceId: string) => {
+      const { error } = await supabase.rpc(rpc, { p_instance_id: instanceId })
+      if (error) throw error
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: keys.instances })
+      queryClient.invalidateQueries({ queryKey: keys.points })
+    },
+  })
+}
+
+/** Child: todo → waiting for review. */
+export const useCompleteTask = () => useInstanceMutation('complete_task')
+/** Child: waiting → todo. */
+export const useUndoComplete = () => useInstanceMutation('undo_complete')
+/** Parent: waiting (or todo, on the child's behalf) → approved. */
+export const useApproveTask = () => useInstanceMutation('approve_task')
+/** Parent: waiting → todo ("Ej utfört"). */
+export const useRejectTask = () => useInstanceMutation('reject_task')
+
+const WEEKDAY_NAMES = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön']
+
+/** "Varje dag", "mån, ons, fre", "Varje vecka" or "En gång 24 dec". */
+export function scheduleLabel(task: Pick<Task, 'recurrence' | 'weekdays' | 'once_date'>, formatDate: (key: string) => string): string {
+  if (task.recurrence === 'weekly') return 'Varje vecka'
+  if (task.recurrence === 'once') return `En gång ${task.once_date ? formatDate(task.once_date) : ''}`
+  const days = [...task.weekdays].sort()
+  if (days.length === 7) return 'Varje dag'
+  if (days.join() === '1,2,3,4,5') return 'Vardagar'
+  if (days.join() === '6,7') return 'Helger'
+  return days.map((d) => WEEKDAY_NAMES[d - 1]).join(', ')
+}
+
+export { WEEKDAY_NAMES }

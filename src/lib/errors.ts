@@ -1,21 +1,33 @@
-import { InviteError } from '../data/members.ts'
+import { FunctionError } from './functions.ts'
 
 // Translates technical errors to Swedish messages for the user.
 export function errorMessage(error: unknown): string {
-  if (error instanceof InviteError) {
+  if (error instanceof FunctionError) {
     switch (error.code) {
       case 'email_exists':
         return 'Det finns redan ett konto med den e-postadressen.'
       case 'not_parent':
-        return 'Bara vuxna kan bjuda in.'
+        return 'Bara vuxna kan göra det här.'
       case 'invalid_input':
-        return 'Kontrollera namn och e-postadress.'
+        return 'Kontrollera uppgifterna och försök igen.'
       case 'rate_limited':
         return 'För många mejl har skickats just nu. Vänta en stund och försök igen.'
       case 'email_not_authorized':
         return 'Supabase får inte skicka mejl till den adressen ännu (e-postinställningarna behöver ses över).'
-      default:
+      case 'invite_failed':
         return 'Inbjudan kunde inte skickas. Försök igen.'
+      case 'child_not_found':
+        return 'Barnet hittades inte.'
+      case 'device_revoked':
+        return 'Den här enheten är inte längre barnens iPad.'
+      case 'no_pin':
+        return 'Det här barnet har ingen PIN-kod ännu. Be en vuxen sätta en.'
+      case 'wrong_device':
+        return 'Den här iPaden hör till ett annat barn.'
+      case 'network':
+        return 'Ingen kontakt med servern. Kontrollera internetanslutningen.'
+      default:
+        return 'Något gick fel. Försök igen.'
     }
   }
 

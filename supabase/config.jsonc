@@ -502,6 +502,30 @@
       "verify_jwt": false,
       "import_map": "./functions/invite-parent/deno.json",
       "entrypoint": "./functions/invite-parent/index.ts"
+    },
+    "kid-account": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/kid-account/deno.json",
+      "entrypoint": "./functions/kid-account/index.ts"
+    },
+    "kid-device-register": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/kid-device-register/deno.json",
+      "entrypoint": "./functions/kid-device-register/index.ts"
+    },
+    "kid-profiles": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/kid-profiles/deno.json",
+      "entrypoint": "./functions/kid-profiles/index.ts"
+    },
+    "kid-login": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/kid-login/deno.json",
+      "entrypoint": "./functions/kid-login/index.ts"
     }
   }
 }

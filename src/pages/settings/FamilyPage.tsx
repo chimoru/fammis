@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import KidLoginSection from '../../components/KidLoginSection.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import MemberForm from '../../components/MemberForm.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
@@ -159,10 +160,14 @@ function EditMember({ member, onDone }: { member: Member; onDone: () => void }) 
         {(updateMember.error || deleteMember.error) &&
           errorMessage(updateMember.error ?? deleteMember.error)}
       </ErrorText>
+      {member.role === 'child' && <KidLoginSection child={member} />}
       {canDelete && (
         <Button variant="danger" onClick={handleDelete} disabled={deleteMember.isPending}>
           {deleteMember.isPending ? 'Tar bort …' : `Ta bort ${member.display_name}`}
         </Button>
+      )}
+      {member.role === 'child' && member.user_id && (
+        <p className="text-xs text-slate-500">Ta bort inloggningen först om du vill ta bort {member.display_name}.</p>
       )}
     </div>
   )

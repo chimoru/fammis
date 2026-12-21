@@ -56,9 +56,11 @@ src/
                         pantry, mealPlan, shopping), recipeJson.ts (appendix A parser),
                         shoppingList.ts (list generation), units.ts, ratings.ts
   components/           Shared UI (ui.tsx, ParentLayout with tab bar, forms)
-  pages/                One component per page (auth/, settings/, …)
+  pages/                One component per page (auth/, settings/, recipes/, plan/,
+                        shopping/, kid/)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
   lib/errors.ts         Translates errors to Swedish messages
+  lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
   sw.ts                 Service worker (app shell precache; push added in phase 6)
@@ -67,7 +69,8 @@ scripts/                generate-icons.mjs (npm run icons)
 supabase/
   config.jsonc          Supabase CLI config (local) + per-function settings
   migrations/           SQL migrations (the only way to change the database)
-  functions/            Edge Functions (Deno), e.g. invite-parent/
+  functions/            Edge Functions (Deno): invite-parent, kid-account,
+                        kid-device-register, kid-profiles, kid-login; _shared/kid.ts
   tests/rls.test.mjs    RLS tests on PGlite (npm run test:db)
 .github/workflows/
   ci.yml                Lint, type check, build and RLS tests on every pull request
@@ -106,6 +109,16 @@ supabase/
   Pantry staples are matched by normalized name at display time and shown in a
   collapsed section. `shopping_list_items` is in the `supabase_realtime` publication;
   the list page subscribes and refetches on any change.
+- **Kid login:** children have auth accounts with the made-up email
+  `<member_id>@barn.fammis.invalid` and a random password (never shown). PIN hashes
+  (PBKDF2) and device token hashes (SHA-256) live in `member_secrets` / `kid_devices`,
+  which have RLS on and no policies: only Edge Functions (service role) touch them.
+  Parents read status through `list_kid_logins()`, `list_kid_devices()` and revoke with
+  `revoke_kid_device()`. Two device modes: single child (`kid_devices.member_id` set, no
+  PIN) and shared (profile picker + PIN, 5 wrong → locked 5 min). `kid-login` returns a
+  `hashed_token` from `generateLink({ type: 'magiclink' })` (no email is sent) and the app
+  calls `verifyOtp`. The device token is in localStorage (`src/auth/kidDevice.ts`); a
+  revoked device is detected via `kid-profiles` (401 `device_revoked`) and cleared.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -145,7 +158,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 
 ## Status
 
-- **Current phase:** 3 – Weekly plan and shopping lists (in review, awaiting approval).
+- **Current phase:** 4 – Kid login and iPad mode (in review, not yet tested by the user).
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
 - **Phase 1:** done and tested in production (households, members, RLS helpers,
   `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
@@ -161,8 +174,15 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   `create_shopping_list()` RPC, realtime publication; week view with recipe picker
   (children's ratings), free text and servings; shopping list generation, check-off
   (optimistic), own items, collapsed pantry staples, realtime sync, delete list.
-  RLS tests: 123 cases.
-- **Next:** phase 4 – kid login and iPad mode.
+  RLS tests: 123 cases. Merged, deployed and tested in production.
+- **Phase 4 (this branch):** `member_secrets`, `kid_devices` (+ `member_id` for single-child
+  devices, a plan change agreed with the user), RPCs for status/devices/revoke, Edge
+  Functions `kid-account`, `kid-device-register`, `kid-profiles`, `kid-login`; Family →
+  PIN / remove login; Settings → Kids' iPad (mode choice, register, revoke); kids'
+  screens (auto sign-in, profile picker, PIN pad, lock, switch profile, adult login).
+  RLS tests: 159 cases. Edge Functions are type-checked with Deno but untested against
+  the real project until deployed.
+- **Next:** phase 5 – tasks and points.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),

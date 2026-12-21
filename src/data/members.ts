@@ -1,6 +1,6 @@
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/authContext.ts'
+import { callFunction } from '../lib/functions.ts'
 import { appUrl, supabase } from '../lib/supabase.ts'
 import type { Member, MemberWithHousehold } from './types.ts'
 
@@ -106,35 +106,15 @@ export function useDeleteMember() {
   })
 }
 
-/** Error codes returned by the invite-parent Edge Function. */
-export class InviteError extends Error {
-  readonly code: string
-  constructor(code: string) {
-    super(code)
-    this.code = code
-  }
-}
-
 export function useInviteParent() {
   const invalidate = useInvalidateMembers()
   return useMutation({
-    mutationFn: async (input: { email: string; displayName: string }) => {
-      const { error } = await supabase.functions.invoke('invite-parent', {
-        body: {
-          email: input.email,
-          display_name: input.displayName,
-          redirect_to: appUrl(),
-        },
-      })
-      if (error) {
-        let code = 'unknown'
-        if (error instanceof FunctionsHttpError) {
-          const body = await error.context.json().catch(() => null)
-          code = body?.error ?? code
-        }
-        throw new InviteError(code)
-      }
-    },
+    mutationFn: (input: { email: string; displayName: string }) =>
+      callFunction('invite-parent', {
+        email: input.email,
+        display_name: input.displayName,
+        redirect_to: appUrl(),
+      }),
     onSuccess: invalidate,
   })
 }

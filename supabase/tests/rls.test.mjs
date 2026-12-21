@@ -250,6 +250,26 @@ await expectError('rated_by must be the caller', 'authenticated', uA,
   `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${aMemberId}', 3, '${kidMemberId}')`)
 await expectOk('A rates for self again', 'authenticated', uA,
   `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by) values ('${rA}', '${aMemberId}', 3, '${aMemberId}')`, affected(1))
+// supabase-js upsert() sends INSERT ... ON CONFLICT DO UPDATE SET <all sent columns>.
+const upsertRating = (memberId, rating, ratedBy, recipeId = rA) =>
+  `insert into public.recipe_ratings (recipe_id, member_id, rating, rated_by)
+   values ('${recipeId}', '${memberId}', ${rating}, '${ratedBy}')
+   on conflict (recipe_id, member_id) do update set
+     recipe_id = excluded.recipe_id, member_id = excluded.member_id,
+     rating = excluded.rating, rated_by = excluded.rated_by`
+await expectOk('supabase-js upsert: change existing rating', 'authenticated', uA,
+  upsertRating(kidMemberId, 2, aMemberId), affected(1))
+await expectOk('supabase-js upsert: rating was changed', 'authenticated', uA,
+  `select rating from public.recipe_ratings where recipe_id = '${rA}' and member_id = '${kidMemberId}'`,
+  (r) => r.rows[0]?.rating === 2)
+const rB = (await expectOk('B saves own recipe', 'authenticated', uB,
+  `select public.save_recipe('{"title":"B-recept","status":"published"}'::jsonb, '[]'::jsonb) as id`)).rows[0].id
+await expectError('Cannot move rating to member of B household', 'authenticated', uA,
+  `update public.recipe_ratings set member_id = '${bMemberId}' where recipe_id = '${rA}' and member_id = '${kidMemberId}'`)
+await expectError('Cannot move rating to recipe of B household', 'authenticated', uA,
+  `update public.recipe_ratings set recipe_id = '${rB}' where recipe_id = '${rA}' and member_id = '${kidMemberId}'`)
+await expectError('Cannot upsert rating with someone else as rated_by', 'authenticated', uA,
+  upsertRating(kidMemberId, 4, kidMemberId))
 await expectError('Rating must be 1-5', 'authenticated', uA,
   `update public.recipe_ratings set rating = 6 where member_id = '${aMemberId}'`)
 
@@ -263,7 +283,11 @@ await expectError('A cannot add staple to B household', 'authenticated', uA,
 
 // Isolation: other household, kids and anon see nothing
 for (const table of ['recipes', 'recipe_ingredients', 'recipe_ratings', 'pantry_staples']) {
-  await expectOk(`B sees no A rows in ${table}`, 'authenticated', uB, `select * from public.${table}`, rows(0))
+  // B has its own recipe by now, so only count rows that belong to household A.
+  const aRows = table === 'recipes' ? `household_id = '${hA}'`
+    : table === 'pantry_staples' ? `household_id = '${hA}'`
+    : `recipe_id = '${rA}'`
+  await expectOk(`B sees no A rows in ${table}`, 'authenticated', uB, `select * from public.${table} where ${aRows}`, rows(0))
   await expectOk(`Kid sees 0 rows in ${table}`, 'authenticated', uKid, `select * from public.${table}`, rows(0))
   await expectError(`anon cannot read ${table}`, 'anon', null, `select * from public.${table}`)
 }

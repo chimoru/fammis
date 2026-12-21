@@ -12,12 +12,15 @@ import CreateHouseholdPage from './pages/CreateHouseholdPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import KidPlaceholderPage from './pages/KidPlaceholderPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import WeekPlanPage from './pages/plan/WeekPlanPage.tsx'
 import PlaceholderPage from './pages/PlaceholderPage.tsx'
 import ImportJsonPage from './pages/recipes/ImportJsonPage.tsx'
 import RecipeFormPage from './pages/recipes/RecipeFormPage.tsx'
 import RecipeLibraryPage from './pages/recipes/RecipeLibraryPage.tsx'
 import RecipePage from './pages/recipes/RecipePage.tsx'
 import FamilyPage from './pages/settings/FamilyPage.tsx'
+import ShoppingListPage from './pages/shopping/ShoppingListPage.tsx'
+import ShoppingListsPage from './pages/shopping/ShoppingListsPage.tsx'
 import PantryPage from './pages/settings/PantryPage.tsx'
 import SettingsPage from './pages/settings/SettingsPage.tsx'
 
@@ -72,8 +75,9 @@ function SignedInApp() {
         <Route path="recept/importera" element={<ImportJsonPage />} />
         <Route path="recept/:id" element={<RecipePage />} />
         <Route path="recept/:id/redigera" element={<RecipeFormPage />} />
-        <Route path="veckoplan" element={<PlaceholderPage title="Veckoplan" icon="📅" />} />
-        <Route path="inkop" element={<PlaceholderPage title="Inköp" icon="🛒" />} />
+        <Route path="veckoplan" element={<WeekPlanPage />} />
+        <Route path="inkop" element={<ShoppingListsPage />} />
+        <Route path="inkop/:id" element={<ShoppingListPage />} />
         <Route path="uppgifter" element={<PlaceholderPage title="Uppgifter" icon="⭐" />} />
         <Route path="installningar" element={<SettingsPage />} />
         <Route path="installningar/familj" element={<FamilyPage />} />

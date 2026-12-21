@@ -53,12 +53,14 @@ src/
   App.tsx               Top-level routing: login / set password / household setup / parent tabs
   auth/                 Session state (AuthProvider, useAuth) and email-link redirect handling
   data/                 Row types and TanStack Query hooks per table (members, recipes,
-                        pantry), recipeJson.ts (appendix A parser), units.ts, ratings.ts
+                        pantry, mealPlan, shopping), recipeJson.ts (appendix A parser),
+                        shoppingList.ts (list generation), units.ts, ratings.ts
   components/           Shared UI (ui.tsx, ParentLayout with tab bar, forms)
   pages/                One component per page (auth/, settings/, …)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
   lib/errors.ts         Translates errors to Swedish messages
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
+  lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
   sw.ts                 Service worker (app shell precache; push added in phase 6)
 public/                 favicon.svg, icons/ (placeholder PWA icons)
 scripts/                generate-icons.mjs (npm run icons)
@@ -96,6 +98,14 @@ supabase/
   (`useRecipeImageUrls`, one batch request, cached ~50 min). WebP is encoded with
   `canvas.toBlob`; Safari cannot encode WebP, so `@jsquash/webp` (WASM, lazy-loaded) is
   the fallback. The image is deleted before its recipe.
+- **Weekly plan:** one `meal_plan_entries` row per household and date (recipe *or* free
+  text), upserted on `household_id,date`. Route `/veckoplan?vecka=<monday>`.
+- **Shopping lists:** generated in the browser by `buildShoppingItems()` (scale by
+  planned/recipe servings, merge by normalized name, convert within volume and weight,
+  keep the unit when all rows share it) and saved with the `create_shopping_list()` RPC.
+  Pantry staples are matched by normalized name at display time and shown in a
+  collapsed section. `shopping_list_items` is in the `supabase_realtime` publication;
+  the list page subscribes and refetches on any change.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -135,7 +145,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 
 ## Status
 
-- **Current phase:** 2 – Recipes (in review, awaiting approval).
+- **Current phase:** 3 – Weekly plan and shopping lists (in review, awaiting approval).
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
 - **Phase 1:** done and tested in production (households, members, RLS helpers,
   `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
@@ -146,7 +156,13 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   import as draft, Settings → Pantry staples. Also revoked EXECUTE on Supabase's
   `rls_auto_enable()`. Merged and deployed. Fix: rating upsert needed UPDATE grants
   on the key columns (migration `fix_recipe_rating_upsert`). RLS tests: 91 cases.
-- **Next:** phase 3 – weekly plan and shopping lists.
+- **Phase 2:** done and tested in production.
+- **Phase 3 (this branch):** `meal_plan_entries`, `shopping_lists`, `shopping_list_items`,
+  `create_shopping_list()` RPC, realtime publication; week view with recipe picker
+  (children's ratings), free text and servings; shopping list generation, check-off
+  (optimistic), own items, collapsed pantry staples, realtime sync, delete list.
+  RLS tests: 123 cases.
+- **Next:** phase 4 – kid login and iPad mode.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),

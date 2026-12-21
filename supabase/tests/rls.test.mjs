@@ -41,6 +41,8 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated, service_role;
   grant select, insert, update, delete on storage.objects to authenticated;
   grant all on storage.objects, storage.buckets to service_role;
+
+  create publication supabase_realtime;
 `)
 for (const file of migrationFiles) {
   await db.exec(readFileSync(new URL(file, migrationsDir), 'utf8'))
@@ -321,6 +323,86 @@ await expectOk('Ingredients and ratings cascade-deleted', 'service_role', null,
   `select (select count(*) from public.recipe_ingredients where recipe_id = '${rA}')::int
         + (select count(*) from public.recipe_ratings where recipe_id = '${rA}')::int as n`,
   (r) => r.rows[0].n === 0)
+
+// ===========================================================================
+// Phase 3: meal plan and shopping lists
+// ===========================================================================
+console.log('\n--- Phase 3: meal plan and shopping lists ---')
+const rA2 = (await expectOk('A saves a recipe for planning', 'authenticated', uA,
+  `select public.save_recipe('{"title":"Pannkakor","servings":4,"status":"published"}'::jsonb,
+     '[{"amount":3,"unit":"dl","name":"mjölk"},{"amount":1,"unit":"tsk","name":"salt"}]'::jsonb) as id`)).rows[0].id
+
+// supabase-js upsert(onConflict: 'household_id,date') sends exactly this:
+const upsertEntry = (householdId, date, recipeId, freeText, servings) =>
+  `insert into public.meal_plan_entries (household_id, date, recipe_id, free_text, servings)
+   values ('${householdId}', '${date}', ${recipeId ? `'${recipeId}'` : 'null'}, ${freeText ? `'${freeText}'` : 'null'}, ${servings ?? 'null'})
+   on conflict (household_id, date) do update set
+     household_id = excluded.household_id, date = excluded.date, recipe_id = excluded.recipe_id,
+     free_text = excluded.free_text, servings = excluded.servings`
+
+await expectOk('A plans a recipe (upsert, new day)', 'authenticated', uA,
+  upsertEntry(hA, '2026-12-21', rA2, null, 6), affected(1))
+await expectOk('A replaces the day with free text (upsert, same day)', 'authenticated', uA,
+  upsertEntry(hA, '2026-12-21', null, 'Rester', null), affected(1))
+await expectOk('Day now holds the free text', 'authenticated', uA,
+  `select recipe_id, free_text from public.meal_plan_entries where date = '2026-12-21'`,
+  (r) => r.rows.length === 1 && r.rows[0].recipe_id === null && r.rows[0].free_text === 'Rester')
+await expectOk('A plans the recipe on another day', 'authenticated', uA,
+  upsertEntry(hA, '2026-12-22', rA2, null, 2), affected(1))
+await expectError('A cannot plan a recipe of household B', 'authenticated', uA,
+  upsertEntry(hA, '2026-12-23', rB, null, 4))
+await expectError('A cannot add plan entry to household B', 'authenticated', uA,
+  upsertEntry(hB, '2026-12-23', null, 'Hack', null))
+await expectError('Recipe and free text on the same day rejected', 'authenticated', uA,
+  upsertEntry(hA, '2026-12-24', rA2, 'Pizza', 4))
+await expectError('Kid cannot plan dinners', 'authenticated', uKid,
+  upsertEntry(hA, '2026-12-25', null, 'Godis', null))
+
+// Shopping lists
+const itemsJson = JSON.stringify([
+  { name: 'mjölk', amount: 1.5, unit: 'l', note: null },
+  { name: 'ägg', amount: 6, unit: 'st', note: null },
+  { name: 'salt', amount: null, unit: null, note: null },
+])
+const listA = (await expectOk('A creates shopping list via RPC', 'authenticated', uA,
+  `select public.create_shopping_list('2026-12-21', 'Vecka 52', '${itemsJson}'::jsonb) as id`)).rows[0].id
+await expectOk('List has 3 plan items in order', 'authenticated', uA,
+  `select name, source, position from public.shopping_list_items where list_id = '${listA}' order by position`,
+  (r) => r.rows.length === 3 && r.rows.every((x, i) => x.source === 'plan' && x.position === i) && r.rows[0].name === 'mjölk')
+await expectOk('A checks an item', 'authenticated', uA,
+  `update public.shopping_list_items set checked = true where list_id = '${listA}' and name = 'ägg'`, affected(1))
+await expectOk('A adds own item', 'authenticated', uA,
+  `insert into public.shopping_list_items (list_id, name, source, position) values ('${listA}', 'kaffe', 'manual', 3)`, affected(1))
+await expectError('A cannot move item to another list', 'authenticated', uA,
+  `update public.shopping_list_items set list_id = gen_random_uuid() where list_id = '${listA}'`)
+await expectError('Kid cannot create shopping lists', 'authenticated', uKid,
+  `select public.create_shopping_list('2026-12-21', 'X', '[]'::jsonb)`)
+await expectError('Kid cannot add items to A list', 'authenticated', uKid,
+  `insert into public.shopping_list_items (list_id, name) values ('${listA}', 'godis')`)
+await expectError('B cannot add items to A list', 'authenticated', uB,
+  `insert into public.shopping_list_items (list_id, name) values ('${listA}', 'hack')`)
+await expectOk('B cannot check A items (0 rows)', 'authenticated', uB,
+  `update public.shopping_list_items set checked = false`, affected(0))
+
+for (const table of ['meal_plan_entries', 'shopping_lists', 'shopping_list_items']) {
+  await expectOk(`B sees nothing of A in ${table}`, 'authenticated', uB, `select * from public.${table}`, rows(0))
+  await expectOk(`Kid sees 0 rows in ${table}`, 'authenticated', uKid, `select * from public.${table}`, rows(0))
+  await expectError(`anon cannot read ${table}`, 'anon', null, `select * from public.${table}`)
+}
+
+await expectOk('shopping_list_items is in the realtime publication', 'service_role', null,
+  `select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'shopping_list_items'`, rows(1))
+
+// Deleting a planned recipe empties the day instead of failing.
+await expectOk('A deletes a planned recipe', 'authenticated', uA,
+  `delete from public.recipes where id = '${rA2}'`, affected(1))
+await expectOk('Planned day kept, recipe cleared', 'authenticated', uA,
+  `select recipe_id from public.meal_plan_entries where date = '2026-12-22'`,
+  (r) => r.rows.length === 1 && r.rows[0].recipe_id === null)
+await expectOk('A deletes the shopping list', 'authenticated', uA,
+  `delete from public.shopping_lists where id = '${listA}'`, affected(1))
+await expectOk('List items cascade-deleted', 'service_role', null,
+  `select * from public.shopping_list_items where list_id = '${listA}'`, rows(0))
 
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

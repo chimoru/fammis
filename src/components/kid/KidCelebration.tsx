@@ -1,4 +1,5 @@
 import { STAR_PATH } from './StarIcon.tsx'
+import { KID_SKY, useKidBackground } from './useKidBackground.ts'
 
 // Shown once per week when the jar is full (the allowance goal is reached).
 export default function KidCelebration({
@@ -12,6 +13,7 @@ export default function KidCelebration({
   amount: string
   onClose: () => void
 }) {
+  useKidBackground(KID_SKY)
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-kid-sky p-5 font-kid text-kid-ink">
       <Confetti />

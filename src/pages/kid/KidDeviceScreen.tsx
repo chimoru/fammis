@@ -8,6 +8,7 @@ import { FullScreenLoader } from '../../components/ui.tsx'
 import { fetchKidProfiles, kidSignIn, type KidProfile } from '../../data/kids.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
+import { KID_CREAM, useKidBackground } from '../../components/kid/useKidBackground.ts'
 
 // Shown on a kids' device when nobody is signed in.
 //   single-child device: signs the child in automatically
@@ -234,6 +235,7 @@ function BigButton({ onClick, children }: { onClick: () => void; children: React
 /** Full-screen layout for the kids' screens, with a discreet adult login link. */
 function KidScreen({ children }: { children: ReactNode }) {
   const { setAdultLogin } = useAuth()
+  useKidBackground(KID_CREAM)
   return (
     <main className="min-h-screen bg-kid-cream font-kid text-kid-ink">
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6">

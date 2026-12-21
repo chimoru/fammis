@@ -15,6 +15,7 @@ import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
 import { supabase } from '../../lib/supabase.ts'
 import { mondayOf, toDateKey, weekDays, weekNumber } from '../../lib/week.ts'
+import { KID_CREAM, useKidBackground } from '../../components/kid/useKidBackground.ts'
 import KidAvatarPicker from './KidAvatarPicker.tsx'
 
 const TILE_COLORS = ['#FFE08A', '#CDEBFF', '#FFD3E0', '#D6F5E0', '#E4DAFF', '#FFE0C2']
@@ -33,6 +34,7 @@ export default function KidHomePage({ me }: { me: Member }) {
   const { data: settingsMap } = useAllowanceSettings()
   const settings = settingsMap?.get(me.id)
   useSignOutIfDeviceRevoked()
+  useKidBackground(KID_CREAM)
 
   const celebrationKey = `fammis.celebrated.${me.id}.${weekStart}`
   const [celebrated, setCelebrated] = useState(() => localStorage.getItem(celebrationKey) === '1')
@@ -89,14 +91,14 @@ export default function KidHomePage({ me }: { me: Member }) {
         </header>
 
         <section aria-label="Veckans stjärnburk" className="kid-sticker flex items-center gap-5 rounded-[36px] bg-white p-5 sm:gap-8 sm:p-7">
-          <div className="w-28 shrink-0 sm:w-44">
-            <StarJar approved={approved} pending={pending} goal={goal ?? Math.max(approved + pending, 1)} width={176} />
+          <div className="w-24 shrink-0 sm:w-44">
+            <StarJar approved={approved} pending={pending} goal={goal ?? Math.max(approved + pending, 1)} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="text-6xl leading-none font-bold sm:text-7xl">{approved}</span>
+              <span className="text-5xl leading-none font-bold sm:text-7xl">{approved}</span>
               <span className="text-xl font-semibold text-kid-muted sm:text-3xl">
-                {goal !== null ? `av ${goal} stjärnor` : 'stjärnor den här veckan'}
+                {goal === null ? 'stjärnor den här veckan' : reached ? 'stjärnor!' : `av ${goal} stjärnor`}
               </span>
             </p>
             {pending > 0 && (
@@ -105,7 +107,7 @@ export default function KidHomePage({ me }: { me: Member }) {
               </span>
             )}
             {settings?.active && (
-              <p className="flex items-center gap-3 rounded-2xl bg-kid-mint px-4 py-3 text-lg font-semibold text-[#145C33] sm:text-2xl">
+              <p className="flex items-center gap-3 rounded-2xl bg-kid-mint px-3 py-2.5 text-lg leading-snug font-semibold text-[#145C33] sm:px-4 sm:py-3 sm:text-2xl">
                 <ChestIcon />
                 {reached ? `Burken är full! ${formatKr(settings.weekly_amount)}` : `${formatKr(settings.weekly_amount)} när burken är full!`}
               </p>
@@ -194,22 +196,25 @@ function KidTaskCard({
   const undo = useUndoComplete()
   const busy = complete.isPending || undo.isPending
   const { task, status } = instance
+  // The Klar! button and the waiting label get a row of their own on phones;
+  // the stamp and the 'Senare' label stay next to the title.
+  const wide = (status === 'todo' && open) || status === 'pending'
 
   return (
     <div
-      className={`kid-sticker flex flex-wrap items-center gap-4 rounded-[30px] p-4 sm:flex-nowrap sm:gap-5 sm:p-5 ${
+      className={`kid-sticker flex flex-wrap items-center gap-3 rounded-[30px] p-4 sm:flex-nowrap sm:gap-5 sm:p-5 ${
         status === 'approved' ? 'bg-[#FFF7D6]' : status === 'pending' ? 'bg-[#FFFDF3]' : 'bg-white'
       }`}
     >
       <span
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl border-4 border-kid-ink text-4xl sm:h-20 sm:w-20 sm:text-5xl"
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-kid-ink text-3xl sm:h-20 sm:w-20 sm:rounded-3xl sm:text-5xl"
         style={{ backgroundColor: tile }}
         aria-hidden
       >
         {task.emoji ?? '⭐'}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-2xl leading-tight font-semibold sm:text-3xl">{task.title}</span>
+        <span className="text-[22px] leading-tight font-semibold sm:text-3xl">{task.title}</span>
         <span className="flex items-center gap-1.5 text-lg font-semibold text-[#8A5A00]">
           <StarIcon size={20} />
           {task.points} {task.points === 1 ? 'stjärna' : 'stjärnor'}
@@ -220,7 +225,7 @@ function KidTaskCard({
         <ErrorText>{(complete.error || undo.error) && errorMessage(complete.error ?? undo.error)}</ErrorText>
       </div>
 
-      <div className="flex w-full justify-end sm:w-auto">
+      <div className={wide ? 'flex w-full justify-end sm:w-auto' : 'flex shrink-0 justify-end'}>
         {status === 'todo' && open && (
           <button
             type="button"
@@ -249,9 +254,9 @@ function KidTaskCard({
           </div>
         )}
         {status === 'approved' && (
-          <span className="kid-pop flex h-24 w-24 -rotate-6 flex-col items-center justify-center rounded-full border-[5px] border-kid-ink bg-kid-sun shadow-[0_6px_0_rgb(31_42_68/0.18)]">
-            <StarIcon size={34} fill="#FFFFFF" />
-            <span className="text-sm font-bold">Bra jobbat!</span>
+          <span className="kid-pop flex h-20 w-20 -rotate-6 flex-col items-center justify-center rounded-full border-[5px] border-kid-ink bg-kid-sun text-center shadow-[0_6px_0_rgb(31_42_68/0.18)] sm:h-24 sm:w-24">
+            <StarIcon size={28} fill="#FFFFFF" />
+            <span className="text-xs leading-tight font-bold sm:text-sm">Bra jobbat!</span>
           </span>
         )}
       </div>

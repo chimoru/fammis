@@ -278,8 +278,10 @@ function IngredientsEditor({
     })
   }
 
+  // No width here: each field sets its own (fixed width or flex-1). Mixing w-full with
+  // w-16 made the amount field take the whole row on iPhone.
   const inputClass =
-    'min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-base outline-none focus:border-teal-600'
+    'min-h-10 min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-base outline-none focus:border-teal-600'
 
   return (
     <Card className="flex flex-col gap-3">
@@ -307,7 +309,7 @@ function IngredientsEditor({
                 inputMode="decimal"
                 value={row.amount}
                 onChange={(e) => change(row.key, 'amount', e.target.value)}
-                className={`${inputClass} w-16 flex-none ${amountInvalid ? 'border-red-500' : ''}`}
+                className={`${inputClass} w-[4.5rem] shrink-0 ${amountInvalid ? 'border-red-500' : ''}`}
               />
               <input
                 aria-label="Enhet"
@@ -316,14 +318,14 @@ function IngredientsEditor({
                 autoCapitalize="none"
                 value={row.unit}
                 onChange={(e) => change(row.key, 'unit', e.target.value)}
-                className={`${inputClass} w-20 flex-none`}
+                className={`${inputClass} w-20 shrink-0`}
               />
               <input
                 aria-label="Vara"
                 placeholder="Vara"
                 value={row.name}
                 onChange={(e) => change(row.key, 'name', e.target.value)}
-                className={`${inputClass} flex-1`}
+                className={`${inputClass} w-0 flex-1`}
               />
             </div>
             <div className="flex gap-1">
@@ -332,7 +334,7 @@ function IngredientsEditor({
                 placeholder="Notering"
                 value={row.note}
                 onChange={(e) => change(row.key, 'note', e.target.value)}
-                className={`${inputClass} flex-1`}
+                className={`${inputClass} w-0 flex-1`}
               />
               <input
                 aria-label="Grupp"
@@ -340,7 +342,7 @@ function IngredientsEditor({
                 list="group-options"
                 value={row.group}
                 onChange={(e) => change(row.key, 'group', e.target.value)}
-                className={`${inputClass} w-28 flex-none`}
+                className={`${inputClass} w-28 shrink-0`}
               />
             </div>
             <div className="flex items-center gap-1 text-sm">

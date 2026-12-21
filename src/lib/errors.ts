@@ -19,11 +19,11 @@ export function errorMessage(error: unknown): string {
       case 'child_not_found':
         return 'Barnet hittades inte.'
       case 'device_revoked':
-        return 'Den här enheten är inte längre barnens iPad.'
+        return 'Den här enheten är inte längre barnens enhet.'
       case 'no_pin':
         return 'Det här barnet har ingen PIN-kod ännu. Be en vuxen sätta en.'
       case 'wrong_device':
-        return 'Den här iPaden hör till ett annat barn.'
+        return 'Den här enheten hör till ett annat barn.'
       case 'network':
         return 'Ingen kontakt med servern. Kontrollera internetanslutningen.'
       default:

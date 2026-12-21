@@ -178,7 +178,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Phase 4 (this branch):** `member_secrets`, `kid_devices` (+ `member_id` for single-child
   devices, a plan change agreed with the user), RPCs for status/devices/revoke, Edge
   Functions `kid-account`, `kid-device-register`, `kid-profiles`, `kid-login`; Family →
-  PIN / remove login; Settings → Kids' iPad (mode choice, register, revoke); kids'
+  PIN / remove login; Settings → Kids' device ("Barnens enhet": mode choice, register,
+  revoke); kids'
   screens (auto sign-in, profile picker, PIN pad, lock, switch profile, adult login).
   RLS tests: 159 cases. Edge Functions are type-checked with Deno but untested against
   the real project until deployed.

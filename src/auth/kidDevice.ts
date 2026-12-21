@@ -1,4 +1,4 @@
-// A kids' device keeps its device token in localStorage (PLAN.md 4, iPad mode).
+// A kids' device keeps its device token in localStorage (PLAN.md 4, "Barnens enhet").
 // In an installed home-screen app this storage belongs to the app itself.
 
 const KID_DEVICE_KEY = 'fammis.kidDevice'

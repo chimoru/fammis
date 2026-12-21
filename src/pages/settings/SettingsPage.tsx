@@ -16,10 +16,10 @@ export default function SettingsPage() {
         <Card className="divide-y divide-slate-100 p-0">
           <SettingsLink to="/installningar/familj" icon="👨‍👩‍👧‍👦" title="Familj" subtitle={me?.household.name} />
           <SettingsLink
-            to="/installningar/barnens-ipad"
+            to="/installningar/barnens-enhet"
             icon="📱"
-            title="Barnens iPad"
-            subtitle="Ett barns iPad eller delad iPad med PIN-kod"
+            title="Barnens enhet"
+            subtitle="Ett barns enhet eller delad enhet med PIN-kod"
           />
           <SettingsLink
             to="/installningar/basvaror"

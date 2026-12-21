@@ -69,17 +69,17 @@ Föräldrar och barn har egna inloggningar och ser helt olika saker. Barnen dela
 - En förälder kan när som helst ge ett barn en inloggning med en **PIN-kod på 4 siffror**.
 - Bakom kulisserna får barnet ett Supabase-konto med en påhittad e-postadress (`<member_id>@barn.fammis.invalid`) och ett slumpat starkt lösenord som aldrig visas.
 
-### iPad-läge (barnens enhet)
-Föräldern väljer läge när enheten görs till barnens (beslut i fas 4):
+### Barnens enhet (iPad-läge)
+Kallas "Barnens enhet" i appen, eftersom det kan vara en iPad eller en telefon. Föräldern väljer läge när enheten görs till barnens (beslut i fas 4):
 
-- **Ett barns iPad:** föräldern väljer vilket barn. Appen öppnas direkt på barnets sida, utan profilväljare och utan PIN-kod. Enhetstokenen är kopplad till just det barnet (`kid_devices.member_id`) och är det som skyddar. Ingen "Byt profil".
-- **Delad iPad:** profilväljare och PIN-kod enligt stegen nedan.
+- **Ett barns enhet:** föräldern väljer vilket barn. Appen öppnas direkt på barnets sida, utan profilväljare och utan PIN-kod. Enhetstokenen är kopplad till just det barnet (`kid_devices.member_id`) och är det som skyddar. Ingen "Byt profil".
+- **Delad enhet:** profilväljare och PIN-kod enligt stegen nedan.
 
 Barnet förblir inloggat tills någon trycker på "Byt profil" eller enheten återkallas. På barnens skärmar finns en diskret länk, "Vuxen? Logga in här", för föräldrar.
 
-1. En förälder loggar in på iPaden och väljer **"Gör till barnens iPad"** under Inställningar, och väljer läge.
-2. Edge Function `kid-device-register` skapar en slumpad enhetstoken. Tokenen sparas i iPadens localStorage och som hash i tabellen `kid_devices`. Föräldern loggas sedan ut.
-3. iPaden visar en **profilväljare** med barnen som har inloggning (hämtas via `kid-profiles` med enhetstoken).
+1. En förälder loggar in på enheten och väljer **"Gör till barnens enhet"** under Inställningar, och väljer läge.
+2. Edge Function `kid-device-register` skapar en slumpad enhetstoken. Tokenen sparas i enhetens localStorage och som hash i tabellen `kid_devices`. Föräldern loggas sedan ut.
+3. Enheten visar en **profilväljare** med barnen som har inloggning (hämtas via `kid-profiles` med enhetstoken).
 4. Barnet trycker på sin profil och skriver in sin PIN-kod. `kid-login` kontrollerar enhetstoken och PIN-koden och skapar en magisk länk med `auth.admin.generateLink({ type: 'magiclink' })`. Därefter returneras `hashed_token`, och klienten loggar in med `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })`.
 5. **Skydd mot gissning:** efter 5 felaktiga PIN-försök låses profilen i 5 minuter.
 6. Barnet kan trycka på "Byt profil" för att komma tillbaka till profilväljaren.

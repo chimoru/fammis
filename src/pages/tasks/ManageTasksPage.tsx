@@ -3,16 +3,17 @@ import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import { Card, ErrorText } from '../../components/ui.tsx'
 import { useMembers } from '../../data/members.ts'
-import { scheduleLabel, useSetTaskActive, useTasks } from '../../data/tasks.ts'
+import { confirmDeleteTask, scheduleLabel, useDeleteTask, useSetTaskActive, useTasks } from '../../data/tasks.ts'
 import type { Task } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { shortDateLabel } from '../../lib/week.ts'
 
-// Uppgifter → Hantera: every child's tasks, with create, edit, archive and restore.
+// Uppgifter → Hantera: every child's tasks, with create, edit, archive, restore and delete.
 export default function ManageTasksPage() {
   const { data: tasks, isLoading, error } = useTasks()
   const { data: members = [] } = useMembers()
   const setActive = useSetTaskActive()
+  const deleteTask = useDeleteTask()
   const children = members.filter((m) => m.role === 'child')
   const archived = tasks?.filter((t) => !t.active) ?? []
 
@@ -24,7 +25,7 @@ export default function ManageTasksPage() {
         </Link>
       </PageHeader>
       {isLoading && <p className="text-slate-500">Laddar …</p>}
-      <ErrorText>{(error || setActive.error) && errorMessage(error ?? setActive.error)}</ErrorText>
+      <ErrorText>{(error || setActive.error || deleteTask.error) && errorMessage(error ?? setActive.error ?? deleteTask.error)}</ErrorText>
 
       {children.length === 0 && (
         <Card className="text-slate-600">
@@ -80,6 +81,14 @@ export default function ManageTasksPage() {
                       className="text-sm text-teal-700"
                     >
                       Återställ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => confirmDeleteTask(task.title) && deleteTask.mutate(task.id)}
+                      disabled={deleteTask.isPending}
+                      className="text-sm text-red-700"
+                    >
+                      Ta bort
                     </button>
                   </div>
                 )

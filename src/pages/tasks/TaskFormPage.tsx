@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader.tsx'
 import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
 import { useMe, useMembers } from '../../data/members.ts'
-import { useSaveTask, useSetTaskActive, useTasks, WEEKDAY_NAMES } from '../../data/tasks.ts'
+import { confirmDeleteTask, useDeleteTask, useSaveTask, useSetTaskActive, useTasks, WEEKDAY_NAMES } from '../../data/tasks.ts'
 import type { Task, TaskRecurrence } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { toDateKey } from '../../lib/week.ts'
@@ -27,6 +27,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
   const { data: members = [] } = useMembers()
   const saveTask = useSaveTask()
   const setActive = useSetTaskActive()
+  const deleteTask = useDeleteTask()
   const children = members.filter((m) => m.role === 'child')
 
   const [memberId, setMemberId] = useState(task?.member_id ?? params.get('barn') ?? '')
@@ -75,6 +76,11 @@ function TaskForm({ task }: { task: Task | undefined }) {
   function archive() {
     if (!task || !window.confirm(`Arkivera "${task.title}"? Den försvinner från barnets vecka, men poäng som redan getts finns kvar.`)) return
     setActive.mutate({ id: task.id, active: false }, { onSuccess: () => navigate('/uppgifter/hantera', { replace: true }) })
+  }
+
+  function remove() {
+    if (!task || !confirmDeleteTask(task.title)) return
+    deleteTask.mutate(task.id, { onSuccess: () => navigate('/uppgifter/hantera', { replace: true }) })
   }
 
   const recurrenceOption = (value: TaskRecurrence, label: string) => (
@@ -164,7 +170,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
           )}
         </Card>
 
-        <ErrorText>{(saveTask.error || setActive.error) && errorMessage(saveTask.error ?? setActive.error)}</ErrorText>
+        <ErrorText>{(saveTask.error || setActive.error || deleteTask.error) && errorMessage(saveTask.error ?? setActive.error ?? deleteTask.error)}</ErrorText>
         <Button type="submit" disabled={saveTask.isPending}>
           {saveTask.isPending ? 'Sparar …' : 'Spara'}
         </Button>
@@ -172,6 +178,16 @@ function TaskForm({ task }: { task: Task | undefined }) {
           <Button type="button" variant="danger" onClick={archive} disabled={setActive.isPending}>
             Arkivera uppgiften
           </Button>
+        )}
+        {task && (
+          <button
+            type="button"
+            onClick={remove}
+            disabled={deleteTask.isPending}
+            className="min-h-11 text-sm font-medium text-red-700 underline disabled:opacity-60"
+          >
+            {deleteTask.isPending ? 'Tar bort …' : 'Ta bort helt, även poängen'}
+          </button>
         )}
       </form>
     </>

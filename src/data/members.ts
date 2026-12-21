@@ -70,6 +70,7 @@ export function useCreateHousehold() {
 export interface MemberFields {
   display_name: string
   avatar_emoji: string | null
+  avatar: string | null
   color: string | null
 }
 
@@ -115,6 +116,18 @@ export function useInviteParent() {
         display_name: input.displayName,
         redirect_to: appUrl(),
       }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Change your own picture and colour (children may do this too). */
+export function useSetMyAvatar() {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: async (input: { avatar: string; color: string }) => {
+      const { error } = await supabase.rpc('set_my_avatar', { p_avatar: input.avatar, p_color: input.color })
+      if (error) throw error
+    },
     onSuccess: invalidate,
   })
 }

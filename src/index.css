@@ -1,5 +1,55 @@
 @import "tailwindcss";
 
+/* Kids' screens ("Stjärnjakten"): rounded font, sticker colours. */
+@theme {
+  --font-kid: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --color-kid-ink: #1f2a44;
+  --color-kid-muted: #4a5573;
+  --color-kid-cream: #fff6e0;
+  --color-kid-sun: #ffc53d;
+  --color-kid-sun-light: #fff3c4;
+  --color-kid-grass: #178a47;
+  --color-kid-mint: #e6f7ec;
+  --color-kid-sky: #2b5fd9;
+  --color-kid-berry: #a3123f;
+  --color-kid-berry-light: #ffe0ea;
+  --color-kid-purple: #5b2fc9;
+  --color-kid-lilac: #ede6ff;
+}
+
+@utility kid-sticker {
+  border: 5px solid var(--color-kid-ink);
+  box-shadow: 0 7px 0 rgb(31 42 68 / 0.18);
+}
+
+@utility kid-press {
+  box-shadow: 0 6px 0 var(--color-kid-ink);
+  &:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 var(--color-kid-ink);
+  }
+}
+
+@keyframes kid-pop {
+  from { transform: scale(0.6); }
+  to { transform: scale(1); }
+}
+@keyframes kid-bounce {
+  from { transform: translateY(-12px); }
+  to { transform: translateY(0); }
+}
+@keyframes kid-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-10px); }
+  75% { transform: translateX(10px); }
+}
+.kid-pop { animation: kid-pop 0.35s ease-out; }
+.kid-bounce { animation: kid-bounce 0.9s ease-in-out infinite alternate; }
+.kid-shake { animation: kid-shake 0.3s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) {
+  .kid-pop, .kid-bounce, .kid-shake { animation: none; }
+}
+
 /* Respect the iPhone notch / home indicator when running full screen. */
 body {
   background-color: var(--color-slate-100);

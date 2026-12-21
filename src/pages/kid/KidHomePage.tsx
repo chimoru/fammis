@@ -2,10 +2,12 @@ import { format, isSameDay } from 'date-fns'
 import { sv } from 'date-fns/locale'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/authContext.ts'
-import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
+import KidCelebration from '../../components/kid/KidCelebration.tsx'
+import StarIcon from '../../components/kid/StarIcon.tsx'
+import StarJar from '../../components/kid/StarJar.tsx'
 import { ErrorText, FullScreenLoader } from '../../components/ui.tsx'
-import { useAllowanceSettings } from '../../data/allowance.ts'
+import { formatKr, useAllowanceSettings } from '../../data/allowance.ts'
 import { fetchKidProfiles } from '../../data/kids.ts'
 import { useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/tasks.ts'
 import type { Member, TaskInstanceWithTask } from '../../data/types.ts'
@@ -13,96 +15,166 @@ import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
 import { supabase } from '../../lib/supabase.ts'
 import { mondayOf, toDateKey, weekDays, weekNumber } from '../../lib/week.ts'
+import KidAvatarPicker from './KidAvatarPicker.tsx'
 
-// The child's page: this week's tasks, "Veckans uppdrag" and the allowance meter.
-// The real, more playful design comes later; components are kept simple.
+const TILE_COLORS = ['#FFE08A', '#CDEBFF', '#FFD3E0', '#D6F5E0', '#E4DAFF', '#FFE0C2']
+
+// The child's page ("Stjärnjakten"): this week's tasks, "Veckans uppdrag" and
+// the allowance as a jar of stars. Points are called stars here.
 export default function KidHomePage({ me }: { me: Member }) {
   const [today] = useState(() => new Date())
   const todayKey = toDateKey(today)
   const monday = mondayOf(today)
   const weekStart = toDateKey(monday)
   const [selectedDay, setSelectedDay] = useState(todayKey)
+  const [picking, setPicking] = useState(false)
   // Refresh every 30 s so approvals from a parent show up by themselves.
   const { data: instances, isLoading, error } = useWeekInstances(weekStart, me.id, 30_000)
-  const { data: settings } = useAllowanceSettings()
+  const { data: settingsMap } = useAllowanceSettings()
+  const settings = settingsMap?.get(me.id)
   useSignOutIfDeviceRevoked()
 
+  const celebrationKey = `fammis.celebrated.${me.id}.${weekStart}`
+  const [celebrated, setCelebrated] = useState(() => localStorage.getItem(celebrationKey) === '1')
+
+  if (picking) return <KidAvatarPicker me={me} onDone={() => setPicking(false)} />
   if (isLoading) return <FullScreenLoader />
 
   const daily = instances?.filter((i) => i.task.recurrence !== 'weekly') ?? []
   const weekly = instances?.filter((i) => i.task.recurrence === 'weekly') ?? []
-  const points = instances?.reduce((sum, i) => sum + (i.status === 'approved' ? (i.points_awarded ?? 0) : 0), 0) ?? 0
-  const pendingPoints = instances?.reduce((sum, i) => sum + (i.status === 'pending' ? i.task.points : 0), 0) ?? 0
+  const approved = instances?.reduce((sum, i) => sum + (i.status === 'approved' ? (i.points_awarded ?? 0) : 0), 0) ?? 0
+  const pending = instances?.reduce((sum, i) => sum + (i.status === 'pending' ? i.task.points : 0), 0) ?? 0
+  const goal = settings?.active ? settings.points_goal : null
+  const reached = goal !== null && approved >= goal
   const dayItems = daily.filter((i) => i.due_date === selectedDay)
 
+  if (reached && !celebrated && settings) {
+    return (
+      <KidCelebration
+        points={approved}
+        goal={settings.points_goal}
+        amount={formatKr(settings.weekly_amount)}
+        onClose={() => {
+          localStorage.setItem(celebrationKey, '1')
+          setCelebrated(true)
+        }}
+      />
+    )
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-5 p-4 pb-10">
-      <header className="flex items-center gap-3">
-        <span className="scale-125 p-1">
-          <MemberAvatar member={me} />
-        </span>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold text-slate-900">Hej {me.display_name}!</h1>
-          <p className="text-slate-500 first-letter:uppercase">
-            {format(today, 'EEEE d MMMM', { locale: sv })} · vecka {weekNumber(monday)}
-          </p>
-        </div>
-      </header>
-
-      <section className="rounded-3xl bg-white p-4 shadow-sm">
-        <AllowanceMeter points={points} pendingPoints={pendingPoints} settings={settings?.get(me.id)} />
-      </section>
-
-      <ErrorText>{error && errorMessage(error)}</ErrorText>
-
-      <nav aria-label="Veckans dagar" className="grid grid-cols-7 gap-1">
-        {weekDays(monday).map((day) => {
-          const key = toDateKey(day)
-          const items = daily.filter((i) => i.due_date === key)
-          const done = items.filter((i) => i.status === 'approved').length
-          const isToday = isSameDay(day, today)
-          const selected = key === selectedDay
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setSelectedDay(key)}
-              aria-pressed={selected}
-              className={`flex flex-col items-center rounded-2xl py-2 ${
-                selected ? 'bg-teal-700 text-white' : isToday ? 'bg-teal-100 text-teal-900' : 'bg-white text-slate-700'
-              }`}
-            >
-              <span className="text-xs font-semibold uppercase">{format(day, 'EEE', { locale: sv }).slice(0, 3)}</span>
-              <span className="text-lg font-bold">{format(day, 'd')}</span>
-              <span className="h-4 text-xs">{items.length > 0 ? `${done}/${items.length}` : ''}</span>
-            </button>
-          )
-        })}
-      </nav>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-slate-900 first-letter:uppercase">
-          {selectedDay === todayKey ? 'I dag' : format(new Date(`${selectedDay}T12:00`), 'EEEE d MMMM', { locale: sv })}
-        </h2>
-        {dayItems.length === 0 && <p className="rounded-2xl bg-white p-4 text-slate-500">Inga uppgifter den här dagen.</p>}
-        {dayItems.map((instance) => (
-          <KidTaskCard key={instance.id} instance={instance} open={instance.due_date === todayKey} todayKey={todayKey} />
-        ))}
-      </section>
-
-      {weekly.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Veckans uppdrag</h2>
-            <p className="text-sm text-slate-500">Klart senast söndag</p>
+    <main className="min-h-screen bg-kid-cream font-kid text-kid-ink">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 pb-10 sm:p-8">
+        <header className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            aria-label="Byt din bild"
+            className="relative shrink-0 rounded-full shadow-[0_6px_0_rgb(31_42_68/0.18)]"
+          >
+            <MemberAvatar member={me} size={88} border />
+            <span className="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-kid-ink bg-white">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F2A44" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 20l4-1 11-11-3-3L5 16z" />
+              </svg>
+            </span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-4xl font-bold sm:text-5xl">Hej {me.display_name}!</h1>
+            <p className="flex flex-wrap items-center gap-2 text-lg font-medium text-kid-muted sm:text-xl">
+              <span className="first-letter:uppercase">{format(today, 'EEEE d MMMM', { locale: sv })}</span>
+              <span className="rounded-full bg-kid-sky px-3 text-base font-semibold text-white">Vecka {weekNumber(monday)}</span>
+            </p>
           </div>
-          {weekly.map((instance) => (
-            <KidTaskCard key={instance.id} instance={instance} open todayKey={todayKey} />
+        </header>
+
+        <section aria-label="Veckans stjärnburk" className="kid-sticker flex items-center gap-5 rounded-[36px] bg-white p-5 sm:gap-8 sm:p-7">
+          <div className="w-28 shrink-0 sm:w-44">
+            <StarJar approved={approved} pending={pending} goal={goal ?? Math.max(approved + pending, 1)} width={176} />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <p className="flex flex-wrap items-baseline gap-x-3">
+              <span className="text-6xl leading-none font-bold sm:text-7xl">{approved}</span>
+              <span className="text-xl font-semibold text-kid-muted sm:text-3xl">
+                {goal !== null ? `av ${goal} stjärnor` : 'stjärnor den här veckan'}
+              </span>
+            </p>
+            {pending > 0 && (
+              <span className="flex items-center gap-2 self-start rounded-full border-[3px] border-dashed border-[#C98A00] bg-kid-sun-light px-4 py-1 text-lg font-semibold text-[#6B4A00] sm:text-xl">
+                <StarIcon size={20} fill="#FFC53D" outline={false} />+{pending} på väg in
+              </span>
+            )}
+            {settings?.active && (
+              <p className="flex items-center gap-3 rounded-2xl bg-kid-mint px-4 py-3 text-lg font-semibold text-[#145C33] sm:text-2xl">
+                <ChestIcon />
+                {reached ? `Burken är full! ${formatKr(settings.weekly_amount)}` : `${formatKr(settings.weekly_amount)} när burken är full!`}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <nav aria-label="Veckans dagar" className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+          {weekDays(monday).map((day) => {
+            const key = toDateKey(day)
+            const items = daily.filter((i) => i.due_date === key)
+            const done = items.filter((i) => i.status === 'approved').length
+            const isToday = isSameDay(day, today)
+            const selected = key === selectedDay
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSelectedDay(key)}
+                aria-pressed={selected}
+                aria-label={`${format(day, 'EEEE', { locale: sv })}${isToday ? ', i dag' : ''}`}
+                className={`flex flex-col items-center rounded-3xl border-4 py-2 sm:py-3 ${
+                  selected
+                    ? 'border-kid-ink bg-kid-sky text-white shadow-[0_5px_0_#1F2A44]'
+                    : isToday
+                      ? 'border-kid-ink bg-[#CDEBFF] text-kid-ink'
+                      : 'border-[#D9DEEA] bg-white text-kid-muted'
+                }`}
+              >
+                <span className="text-sm font-semibold uppercase sm:text-base">{format(day, 'EEE', { locale: sv }).slice(0, 3)}</span>
+                <span className="text-2xl leading-tight font-bold sm:text-3xl">{format(day, 'd')}</span>
+                <span className="h-5 text-xs font-semibold sm:text-sm">
+                  {items.length > 0 && done === items.length ? '⭐' : items.length > 0 ? `${done}/${items.length}` : ''}
+                </span>
+              </button>
+            )
+          })}
+        </nav>
+
+        <ErrorText>{error && errorMessage(error)}</ErrorText>
+
+        <section className="flex flex-col gap-4">
+          <h2 className="flex items-center gap-3 text-3xl font-bold first-letter:uppercase">
+            {selectedDay === todayKey && <SunIcon />}
+            {selectedDay === todayKey ? 'I dag' : format(new Date(`${selectedDay}T12:00`), 'EEEE d MMMM', { locale: sv })}
+          </h2>
+          {dayItems.length === 0 && (
+            <p className="rounded-3xl border-4 border-dashed border-[#D9DEEA] bg-white p-5 text-xl text-kid-muted">Inga uppgifter den här dagen.</p>
+          )}
+          {dayItems.map((instance, i) => (
+            <KidTaskCard key={instance.id} instance={instance} open={instance.due_date === todayKey} todayKey={todayKey} tile={TILE_COLORS[i % TILE_COLORS.length]} />
           ))}
         </section>
-      )}
 
-      <KidFooter />
+        {weekly.length > 0 && (
+          <section className="kid-sticker flex flex-col gap-4 rounded-[36px] bg-kid-lilac p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <FlagIcon />
+              <h2 className="flex-1 text-3xl font-bold">Veckans uppdrag</h2>
+              <span className="rounded-full bg-kid-purple px-4 py-1 text-base font-semibold text-white">Klart senast söndag</span>
+            </div>
+            {weekly.map((instance) => (
+              <KidTaskCard key={instance.id} instance={instance} open todayKey={todayKey} tile="#E4DAFF" />
+            ))}
+          </section>
+        )}
+
+        <KidFooter />
+      </div>
     </main>
   )
 }
@@ -111,10 +183,12 @@ function KidTaskCard({
   instance,
   open,
   todayKey,
+  tile,
 }: {
   instance: TaskInstanceWithTask
   open: boolean
   todayKey: string
+  tile: string
 }) {
   const complete = useCompleteTask()
   const undo = useUndoComplete()
@@ -123,46 +197,64 @@ function KidTaskCard({
 
   return (
     <div
-      className={`flex items-center gap-3 rounded-3xl p-4 shadow-sm ${
-        status === 'approved' ? 'bg-amber-50' : status === 'pending' ? 'bg-teal-50' : 'bg-white'
+      className={`kid-sticker flex flex-wrap items-center gap-4 rounded-[30px] p-4 sm:flex-nowrap sm:gap-5 sm:p-5 ${
+        status === 'approved' ? 'bg-[#FFF7D6]' : status === 'pending' ? 'bg-[#FFFDF3]' : 'bg-white'
       }`}
     >
-      <span className="text-4xl" aria-hidden>
+      <span
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl border-4 border-kid-ink text-4xl sm:h-20 sm:w-20 sm:text-5xl"
+        style={{ backgroundColor: tile }}
+        aria-hidden
+      >
         {task.emoji ?? '⭐'}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-lg font-semibold text-slate-900">{task.title}</p>
-        <p className="text-sm text-slate-500">
-          {task.points} poäng
-          {status === 'todo' && open && instance.rejected_count > 0 && ' · försök igen!'}
-        </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-2xl leading-tight font-semibold sm:text-3xl">{task.title}</span>
+        <span className="flex items-center gap-1.5 text-lg font-semibold text-[#8A5A00]">
+          <StarIcon size={20} />
+          {task.points} {task.points === 1 ? 'stjärna' : 'stjärnor'}
+        </span>
+        {status === 'todo' && open && instance.rejected_count > 0 && (
+          <span className="self-start rounded-full bg-kid-berry-light px-3 text-base font-semibold text-kid-berry">Försök igen!</span>
+        )}
         <ErrorText>{(complete.error || undo.error) && errorMessage(complete.error ?? undo.error)}</ErrorText>
       </div>
 
-      {status === 'todo' && open && (
-        <button
-          type="button"
-          onClick={() => complete.mutate(instance.id)}
-          disabled={busy}
-          className="min-h-14 min-w-24 rounded-2xl bg-teal-700 px-4 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
-        >
-          Klar! ✓
-        </button>
-      )}
-      {status === 'todo' && !open && (
-        <span className="text-sm text-slate-400">{instance.due_date < todayKey ? 'Inte gjord' : 'Senare'}</span>
-      )}
-      {status === 'pending' && (
-        <div className="flex flex-col items-end gap-1 text-right">
-          <span className="text-sm font-medium text-teal-800">Väntar på mamma/pappa ⏳</span>
-          {open && (
-            <button type="button" onClick={() => undo.mutate(instance.id)} disabled={busy} className="text-sm text-slate-500 underline">
-              Ångra
-            </button>
-          )}
-        </div>
-      )}
-      {status === 'approved' && <span className="text-lg font-bold text-amber-600">Godkänd ⭐</span>}
+      <div className="flex w-full justify-end sm:w-auto">
+        {status === 'todo' && open && (
+          <button
+            type="button"
+            onClick={() => complete.mutate(instance.id)}
+            disabled={busy}
+            className="kid-press flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl border-4 border-kid-ink bg-kid-grass px-6 text-3xl font-bold text-white disabled:opacity-60 sm:min-h-20 sm:w-auto"
+          >
+            <CheckIcon />
+            Klar!
+          </button>
+        )}
+        {status === 'todo' && !open && (
+          <span className="text-lg font-semibold text-kid-muted">{instance.due_date < todayKey ? 'Inte gjord' : 'Senare'}</span>
+        )}
+        {status === 'pending' && (
+          <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
+            <span className="kid-pop flex items-center gap-2 rounded-2xl border-[3px] border-[#C98A00] bg-kid-sun-light px-4 py-2 text-lg font-semibold text-[#6B4A00]">
+              <HourglassIcon />
+              Väntar på mamma/pappa
+            </span>
+            {open && (
+              <button type="button" onClick={() => undo.mutate(instance.id)} disabled={busy} className="min-h-11 self-end px-2 text-lg font-semibold text-kid-muted underline">
+                Ångra
+              </button>
+            )}
+          </div>
+        )}
+        {status === 'approved' && (
+          <span className="kid-pop flex h-24 w-24 -rotate-6 flex-col items-center justify-center rounded-full border-[5px] border-kid-ink bg-kid-sun shadow-[0_6px_0_rgb(31_42_68/0.18)]">
+            <StarIcon size={34} fill="#FFFFFF" />
+            <span className="text-sm font-bold">Bra jobbat!</span>
+          </span>
+        )}
+      </div>
     </div>
   )
 }
@@ -184,18 +276,24 @@ function useSignOutIfDeviceRevoked() {
 function KidFooter() {
   const { kidDevice, setAdultLogin } = useAuth()
   return (
-    <footer className="mt-4 flex flex-col items-center gap-3">
+    <footer className="mt-2 flex flex-col items-center gap-3">
       {kidDevice?.mode === 'shared' && (
         <button
           type="button"
           onClick={() => supabase.auth.signOut()}
-          className="min-h-12 rounded-2xl bg-white px-6 font-medium text-slate-800 shadow-sm"
+          className="kid-press flex min-h-14 items-center gap-2 rounded-2xl border-4 border-kid-ink bg-white px-6 text-xl font-semibold"
         >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M17 2l4 4-4 4" />
+            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+            <path d="M7 22l-4-4 4-4" />
+            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+          </svg>
           Byt profil
         </button>
       )}
       {!kidDevice && (
-        <button type="button" onClick={() => supabase.auth.signOut()} className="text-sm text-slate-500 underline">
+        <button type="button" onClick={() => supabase.auth.signOut()} className="min-h-11 text-base text-kid-muted underline">
           Logga ut
         </button>
       )}
@@ -206,11 +304,55 @@ function KidFooter() {
             await supabase.auth.signOut()
             setAdultLogin(true)
           }}
-          className="text-sm text-slate-400 underline"
+          className="min-h-11 text-base text-[#6B7591] underline"
         >
           Vuxen? Logga in här
         </button>
       )}
     </footer>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 12.5l5 5L20 6.5" />
+    </svg>
+  )
+}
+
+function HourglassIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 2h12M6 22h12M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10" />
+    </svg>
+  )
+}
+
+function SunIcon() {
+  return (
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E89B00" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5" fill="#FFC53D" />
+      <path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" />
+    </svg>
+  )
+}
+
+function FlagIcon() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#5B2FC9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 22V3" />
+      <path d="M5 4h11l-2 4 2 4H5" fill="#B79CFF" />
+    </svg>
+  )
+}
+
+function ChestIcon() {
+  return (
+    <svg width="48" height="42" viewBox="0 0 56 48" className="shrink-0" aria-hidden="true">
+      <rect x="4" y="18" width="48" height="26" rx="5" fill="#C9731F" stroke="#1F2A44" strokeWidth="4" />
+      <path d="M4 22a24 14 0 0 1 48 0" fill="#E08A2E" stroke="#1F2A44" strokeWidth="4" />
+      <rect x="23" y="20" width="10" height="12" rx="3" fill="#FFC53D" stroke="#1F2A44" strokeWidth="3" />
+    </svg>
   )
 }

@@ -3,7 +3,8 @@ import { format } from 'date-fns'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/authContext.ts'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
-import { Button, ErrorText, FullScreenLoader } from '../../components/ui.tsx'
+import StarIcon from '../../components/kid/StarIcon.tsx'
+import { FullScreenLoader } from '../../components/ui.tsx'
 import { fetchKidProfiles, kidSignIn, type KidProfile } from '../../data/kids.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
@@ -41,15 +42,17 @@ function SingleChildSignIn() {
   if (!error) return <FullScreenLoader />
   return (
     <KidScreen>
-      <ErrorText>{errorMessage(error)}</ErrorText>
-      <Button
+      <p className="rounded-3xl border-4 border-kid-berry bg-kid-berry-light p-5 text-center text-xl font-semibold text-kid-berry">
+        {errorMessage(error)}
+      </p>
+      <BigButton
         onClick={() => {
           setError(null)
           setAttempt((a) => a + 1)
         }}
       >
         Försök igen
-      </Button>
+      </BigButton>
     </KidScreen>
   )
 }
@@ -80,40 +83,58 @@ function ProfilePicker() {
 
   return (
     <KidScreen>
-      <h1 className="text-center text-3xl font-bold text-teal-700">Vem är du?</h1>
-      <ErrorText>{error && errorMessage(error)}</ErrorText>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <StarIcon size={80} />
+        <h1 className="text-5xl font-bold sm:text-6xl">Vem är du?</h1>
+        <p className="text-2xl font-medium text-kid-muted">Tryck på din bild</p>
+      </div>
+      {error != null && (
+        <p className="rounded-3xl border-4 border-kid-berry bg-kid-berry-light p-5 text-center text-xl font-semibold text-kid-berry">
+          {errorMessage(error)}
+        </p>
+      )}
       {data && data.profiles.length === 0 && (
-        <p className="text-center text-slate-600">
+        <p className="text-center text-xl text-kid-muted">
           Inga barn har PIN-kod ännu. En vuxen kan sätta PIN-koder under Inställningar → Familj.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {data?.profiles.map((profile) => (
-          <button
-            key={profile.id}
-            type="button"
-            onClick={() => setSelected(profile)}
-            className="flex flex-col items-center gap-2 rounded-3xl bg-white p-5 shadow-sm active:scale-95"
-          >
-            <span className="scale-150 p-3">
-              <MemberAvatar member={profile} />
-            </span>
-            <span className="text-lg font-semibold text-slate-900">{profile.display_name}</span>
-            {profile.locked_until && (
-              <span className="text-xs text-amber-700">Låst till {format(new Date(profile.locked_until), 'HH:mm')}</span>
-            )}
-          </button>
-        ))}
+      <div className="grid w-full grid-cols-2 gap-4 sm:gap-6">
+        {data?.profiles.map((profile) => {
+          const locked = !!profile.locked_until
+          return (
+            <button
+              key={profile.id}
+              type="button"
+              onClick={() => setSelected(profile)}
+              className={`flex flex-col items-center gap-3 rounded-[40px] border-[6px] px-3 py-6 ${
+                locked ? 'border-dashed border-[#9AA3BA] bg-[#F2EEE3]' : 'kid-press border-kid-ink bg-white'
+              }`}
+            >
+              <MemberAvatar member={profile} size={140} border />
+              <span className={`text-3xl font-bold ${locked ? 'text-kid-muted' : ''}`}>{profile.display_name}</span>
+              {locked && (
+                <span className="text-center text-lg font-semibold text-kid-muted">
+                  Vila en stund.
+                  <br />
+                  Försök igen kl. {format(new Date(profile.locked_until!), 'HH:mm')}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
-      {error != null && <Button onClick={() => refetch()}>Försök igen</Button>}
+      {error != null && <BigButton onClick={() => refetch()}>Försök igen</BigButton>}
     </KidScreen>
   )
 }
+
+const KEY_COLORS = ['#FFC53D', '#FF8A3D', '#5AB2FF', '#3DBE6E', '#B79CFF', '#FF8FB1', '#FFC53D', '#5AB2FF', '#3DBE6E']
 
 function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }) {
   const { kidDevice } = useAuth()
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
+  const [shake, setShake] = useState(0)
   const [message, setMessage] = useState<string | null>(
     profile.locked_until ? lockedMessage(profile.locked_until) : null,
   )
@@ -129,9 +150,9 @@ function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }
     } catch (e) {
       setPin('')
       setBusy(false)
+      setShake((n) => n + 1)
       if (e instanceof FunctionError && e.code === 'wrong_pin') {
-        const left = Number(e.data.attempts_left)
-        setMessage(`Fel PIN-kod. ${left} försök kvar.`)
+        setMessage(`Hoppsan! Fel kod. ${Number(e.data.attempts_left)} försök kvar.`)
       } else if (e instanceof FunctionError && e.code === 'locked') {
         setMessage(lockedMessage(String(e.data.locked_until)))
       } else {
@@ -148,29 +169,34 @@ function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }
     if (next.length === 4) submit(next)
   }
 
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
 
   return (
     <KidScreen>
-      <button type="button" onClick={onBack} className="self-start text-lg text-teal-700">
-        ‹ Byt profil
+      <button
+        type="button"
+        onClick={onBack}
+        className="kid-press flex min-h-14 items-center gap-1 self-start rounded-2xl border-4 border-kid-ink bg-white px-4 text-xl font-semibold"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+        Byt profil
       </button>
-      <div className="flex flex-col items-center gap-2">
-        <span className="scale-150 p-3">
-          <MemberAvatar member={profile} />
-        </span>
-        <h1 className="text-2xl font-bold text-slate-900">Hej {profile.display_name}!</h1>
-        <p className="text-slate-600">Skriv din PIN-kod</p>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <MemberAvatar member={profile} size={120} border />
+        <h1 className="text-4xl font-bold sm:text-5xl">Hej {profile.display_name}!</h1>
+        <p className="text-2xl font-medium text-kid-muted">Skriv din hemliga kod</p>
       </div>
-      <div className="flex justify-center gap-4" aria-label={`${pin.length} av 4 siffror`}>
+      <div key={shake} className={`flex gap-5 ${shake ? 'kid-shake' : ''}`} aria-label={`${pin.length} av 4 siffror`}>
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={`h-5 w-5 rounded-full ${i < pin.length ? 'bg-teal-700' : 'bg-slate-300'}`} />
+          <span key={i} className={`h-11 w-11 rounded-full border-[5px] border-kid-ink ${i < pin.length ? 'bg-kid-sky' : 'bg-white'}`} />
         ))}
       </div>
-      <p role="alert" className="min-h-6 text-center font-medium text-red-700">
+      <p role="alert" className="min-h-8 text-center text-2xl font-semibold text-kid-berry">
         {message}
       </p>
-      <div className="mx-auto grid w-full max-w-xs grid-cols-3 gap-3">
+      <div className="grid w-full max-w-sm grid-cols-3 gap-4">
         {keys.map((key, i) =>
           key === '' ? (
             <span key={i} />
@@ -179,11 +205,12 @@ function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }
               key={i}
               type="button"
               disabled={busy}
-              onClick={() => (key === '⌫' ? setPin((p) => p.slice(0, -1)) : press(key))}
-              aria-label={key === '⌫' ? 'Radera' : key}
-              className="h-16 rounded-2xl bg-white text-2xl font-semibold text-slate-900 shadow-sm active:bg-teal-50 disabled:opacity-50"
+              onClick={() => (key === 'del' ? setPin((p) => p.slice(0, -1)) : press(key))}
+              aria-label={key === 'del' ? 'Sudda' : key}
+              className="kid-press h-20 rounded-[28px] border-[5px] border-kid-ink text-4xl font-bold disabled:opacity-60 sm:h-24"
+              style={{ backgroundColor: key === 'del' ? '#FFFFFF' : key === '0' ? '#FFC53D' : KEY_COLORS[i] }}
             >
-              {key}
+              {key === 'del' ? '⌫' : key}
             </button>
           ),
         )}
@@ -193,18 +220,28 @@ function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }
 }
 
 function lockedMessage(lockedUntil: string): string {
-  return `För många fel försök. Försök igen kl. ${format(new Date(lockedUntil), 'HH:mm')}.`
+  return `Vila en stund och försök igen kl. ${format(new Date(lockedUntil), 'HH:mm')}.`
+}
+
+function BigButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="kid-press min-h-16 rounded-3xl border-4 border-kid-ink bg-kid-grass px-8 text-2xl font-bold text-white">
+      {children}
+    </button>
+  )
 }
 
 /** Full-screen layout for the kids' screens, with a discreet adult login link. */
 function KidScreen({ children }: { children: ReactNode }) {
   const { setAdultLogin } = useAuth()
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 p-6">
-      {children}
-      <button type="button" onClick={() => setAdultLogin(true)} className="mt-6 text-sm text-slate-400 underline">
-        Vuxen? Logga in här
-      </button>
+    <main className="min-h-screen bg-kid-cream font-kid text-kid-ink">
+      <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6">
+        {children}
+        <button type="button" onClick={() => setAdultLogin(true)} className="mt-6 min-h-11 text-base text-[#6B7591] underline">
+          Vuxen? Logga in här
+        </button>
+      </div>
     </main>
   )
 }

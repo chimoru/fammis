@@ -26,7 +26,7 @@ export default defineConfig({
       injectRegister: 'auto',
       injectManifest: {
         // Cache only the app shell. Data is always fetched fresh from the network.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
       },
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {

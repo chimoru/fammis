@@ -709,5 +709,20 @@ await expectOk('notified_at starts empty (set by the Edge Function)', 'service_r
   `select notified_at from public.task_instances where id = '${homework}'`, (r) => r.rows[0].notified_at === null)
 await expectError('Clients cannot call the trigger function', 'authenticated', uA, `select public.notify_parents_on_pending()`)
 
+// ===========================================================================
+// Phase 7: Drive import log (written by the drive-import Edge Function)
+// ===========================================================================
+console.log('\n--- Phase 7: drive import log ---')
+await expectOk('service_role logs an imported file', 'service_role', null,
+  `insert into public.drive_import_log (household_id, file_id, file_name, status) values ('${hA}', 'drive-file-1', 'recept.json', 'imported')`, affected(1))
+await expectError('The same file cannot be logged twice', 'service_role', null,
+  `insert into public.drive_import_log (household_id, file_id, file_name, status) values ('${hA}', 'drive-file-1', 'recept.json', 'imported')`)
+await expectOk('Parent reads own household log', 'authenticated', uA, `select * from public.drive_import_log`, rows(1))
+await expectOk('Other household reads nothing', 'authenticated', uB, `select * from public.drive_import_log`, rows(0))
+await expectOk('Kid reads nothing', 'authenticated', uKid2, `select * from public.drive_import_log`, rows(0))
+await expectError('Parent cannot write the log', 'authenticated', uA,
+  `insert into public.drive_import_log (household_id, file_id, file_name, status) values ('${hA}', 'x', 'x.json', 'imported')`)
+await expectError('anon cannot read the log', 'anon', null, `select * from public.drive_import_log`)
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

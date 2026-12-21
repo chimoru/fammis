@@ -24,6 +24,33 @@ export function errorMessage(error: unknown): string {
         return 'Det här barnet har ingen PIN-kod ännu. Be en vuxen sätta en.'
       case 'wrong_device':
         return 'Den här enheten hör till ett annat barn.'
+      case 'invalid_url':
+        return 'Det där ser inte ut som en webbadress. Den ska börja med https://'
+      case 'blocked_url':
+        return 'Den adressen kan inte hämtas.'
+      case 'fetch_failed':
+        return 'Sidan kunde inte hämtas. Kontrollera länken och försök igen.'
+      case 'too_large':
+        return 'Sidan är för stor för att läsas.'
+      case 'no_recipe':
+        return 'Sidan har ingen receptinformation som Fammis kan läsa. Prova en annan receptsida, klistra in receptet som JSON eller skriv in det själv.'
+      case 'google_not_configured':
+        return 'Google Drive är inte inställt än. Följ guiden docs/google-drive-setup.md.'
+      case 'google_bad_key':
+      case 'google_auth_failed':
+        return 'Fammis kunde inte logga in hos Google. Kontrollera tjänstekontots nyckel.'
+      case 'google_not_found':
+      case 'google_forbidden':
+        return 'Fammis hittar inte Drive-mappen. Kontrollera mappens ID och att mappen är delad med tjänstekontot som Redigerare.'
+      case 'google_drive_error':
+      case 'google_too_large':
+        return 'Något gick fel hos Google Drive. Försök igen.'
+      case 'missing_folders':
+        return 'Skapa undermapparna Importerat och Fel i inkorgsmappen på Drive (se guiden).'
+      case 'links_file_missing':
+        return 'Filen new-instagram-links.txt finns inte i inkorgsmappen på Drive. Ladda upp en tom textfil med det namnet (se guiden).'
+      case 'links_file_wrong_type':
+        return 'new-instagram-links.txt måste vara en vanlig textfil, inte ett Google-dokument.'
       case 'network':
         return 'Ingen kontakt med servern. Kontrollera internetanslutningen.'
       default:

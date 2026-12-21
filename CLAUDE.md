@@ -72,8 +72,12 @@ supabase/
   config.jsonc          Supabase CLI config (local) + per-function settings
   migrations/           SQL migrations (the only way to change the database)
   functions/            Edge Functions (Deno): invite-parent, kid-account,
-                        kid-device-register, kid-profiles, kid-login, notify-parents;
-                        _shared/kid.ts
+                        kid-device-register, kid-profiles, kid-login, notify-parents,
+                        import-recipe-url, drive-import, save-recipe-link
+  functions/_shared/    kid.ts (helpers), recipeFormat.ts (appendix A parser, also used
+                        by the app), recipeWeb.ts (JSON-LD + ingredient parser),
+                        safeFetch.ts (public URLs only), google.ts (service account + Drive)
+docs/                   google-drive-setup.md (user guide, Swedish)
   tests/rls.test.mjs    RLS tests on PGlite (npm run test:db)
 .github/workflows/
   ci.yml                Lint, type check, build and RLS tests on every pull request
@@ -144,6 +148,19 @@ supabase/
   (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), set with
   `npx supabase secrets set --env-file supabase/.env.vapid` (git-ignored file).
   Push on iOS works only in the installed home-screen app.
+- **Recipe import:** `import-recipe-url` fetches the page with `fetchPublicText()` (only
+  public http(s) hosts, every redirect re-checked, 10 s, 3 MB), reads the schema.org
+  Recipe from JSON-LD (also `@graph`, array `@type`, entity-encoded `ld&#x2B;json`) and
+  parses ingredient lines (`parseIngredientLine`: "2 1/2 dl", "½ tsk", "2 klyftor", hg→g,
+  cl→ml). It only returns data; the app saves a draft. Coop has no JSON-LD (fails with
+  `no_recipe`); ICA and Arla work.
+- **Google Drive:** a service account (key in secret `GOOGLE_SERVICE_ACCOUNT_KEY`, folder in
+  `DRIVE_INBOX_FOLDER_ID`) can read, move and update files in the shared folder, but it
+  has no storage, so it cannot create files in a personal Drive. The subfolders
+  `Importerat`/`Fel` and `new-instagram-links.txt` are created by the user (guide).
+  `drive-import` (user or secret auth, max 20 files per run) logs every file in
+  `drive_import_log` so nothing is imported twice even if a move fails.
+  `save-recipe-link` appends "date · name · url" to `new-instagram-links.txt`.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -178,12 +195,14 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - Authentication → Sign In / Providers: **Allow new users to sign up = off**.
 - Authentication → URL Configuration: Site URL `https://chimoru.dev/fammis/`,
   Redirect URLs `https://chimoru.dev/fammis/` and `http://localhost:5173/`.
+- Google Drive secrets (`GOOGLE_SERVICE_ACCOUNT_KEY`, `DRIVE_INBOX_FOLDER_ID`) are set
+  with `npx supabase secrets set` as described in `docs/google-drive-setup.md`.
 - First parent created by hand (Authentication → Users → Add user). On first login
   the app asks for household name and display name (`create_household()`).
 
 ## Status
 
-- **Current phase:** 6 – Notifications and badge (in review, awaiting approval).
+- **Current phase:** 7 – Import from link and Drive (in review, awaiting approval).
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
 - **Phase 1:** done and tested in production (households, members, RLS helpers,
   `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
@@ -217,7 +236,12 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Phase 6 (this branch):** `push_subscriptions`, `task_instances.notified_at`, pg_net
   trigger, `notify-parents`, service worker push/notificationclick, Settings →
   "Aktivera notiser", app badge + count on the Uppgifter tab. RLS tests: 261 cases.
-- **Next:** phase 7 – import from link and Google Drive.
+  Merged, deployed and tested on an iPhone.
+- **Phase 7 (this branch):** `import-recipe-url`, `drive-import`, `save-recipe-link` (Instagram
+  links to `new-instagram-links.txt`, an addition agreed with the user), `drive_import_log`,
+  Recept → Importera page (four ways), `docs/google-drive-setup.md`. RLS tests: 268 cases.
+  Drive functions are type-checked but untested against Google until the user sets it up.
+- **Next:** phase 8 – start page and polish.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),

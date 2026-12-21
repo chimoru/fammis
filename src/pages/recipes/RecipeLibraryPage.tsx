@@ -50,7 +50,7 @@ export default function RecipeLibraryPage() {
     <>
       <PageHeader title="Recept">
         <Link to="/recept/importera" className="rounded-xl px-3 py-2 text-sm text-teal-700 ring-1 ring-teal-700">
-          Klistra in JSON
+          Importera
         </Link>
         <Link to="/recept/ny" className="rounded-xl bg-teal-700 px-3 py-2 text-sm font-medium text-white">
           + Nytt
@@ -126,7 +126,7 @@ export default function RecipeLibraryPage() {
               <div className="text-4xl" aria-hidden>
                 📖
               </div>
-              <p className="mt-2">Inga recept ännu. Tryck på "+ Nytt" eller "Klistra in JSON".</p>
+              <p className="mt-2">Inga recept ännu. Tryck på "+ Nytt" eller "Importera".</p>
             </Card>
           ) : visible.length === 0 ? (
             <p className="py-6 text-center text-slate-500">Inga recept matchar sökningen.</p>

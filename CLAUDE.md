@@ -81,6 +81,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   tests/rls.test.mjs    RLS tests on PGlite (npm run test:db)
 .github/workflows/
   ci.yml                Lint, type check, build and RLS tests on every pull request
+  keepalive.yml         Twice a week: call ping(); re-enables itself via the GitHub API
   supabase-deploy.yml   On push to main: supabase db push + functions deploy
   pages-deploy.yml      After a successful Supabase deploy: build and publish to Pages
 ```
@@ -161,6 +162,9 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `drive-import` (user or secret auth, max 20 files per run) logs every file in
   `drive_import_log` so nothing is imported twice even if a move fails.
   `save-recipe-link` appends "date · name · url" to `new-instagram-links.txt`.
+- **Errors and crashes:** every user-facing error goes through `errorMessage()` (Swedish,
+  incl. offline detection for Chrome/Safari/Firefox). `ErrorBoundary` shows a reload
+  screen instead of a blank page.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -202,7 +206,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 
 ## Status
 
-- **Current phase:** 7 – Import from link and Drive (in review, awaiting approval).
+- **Current phase:** 8 – Start page and polish (in review, awaiting approval). Last phase.
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
 - **Phase 1:** done and tested in production (households, members, RLS helpers,
   `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
@@ -240,8 +244,13 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Phase 7 (this branch):** `import-recipe-url`, `drive-import`, `save-recipe-link` (Instagram
   links to `new-instagram-links.txt`, an addition agreed with the user), `drive_import_log`,
   Recept → Importera page (four ways), `docs/google-drive-setup.md`. RLS tests: 268 cases.
-  Drive functions are type-checked but untested against Google until the user sets it up.
-- **Next:** phase 8 – start page and polish.
+  Merged, deployed; Drive import and Instagram links tested by the user.
+- **Phase 8 (this branch):** parent start page (dinner today, week, review count, points,
+  latest list), `ping()` + `keepalive.yml`, install page (`/installera`, also before
+  login), loading/empty states, Swedish offline/auth errors, ErrorBoundary.
+- **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
+  design, login for the younger child (already supported), scheduled Drive import (pg_cron;
+  `drive-import` accepts the secret key + `household_id`).
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),

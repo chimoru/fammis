@@ -55,6 +55,9 @@ export default function LoginPage() {
       <Link to="/glomt-losenord" className="text-center text-sm text-teal-700 underline">
         Glömt lösenordet?
       </Link>
+      <Link to="/installera" className="text-center text-sm text-slate-500 underline">
+        📲 Lägg Fammis på hemskärmen
+      </Link>
       {kidDevice && (
         <button type="button" onClick={() => setAdultLogin(false)} className="text-center text-sm text-slate-500 underline">
           ‹ Tillbaka till barnens läge

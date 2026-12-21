@@ -22,6 +22,7 @@ export default function SettingsPage() {
             title="Barnens enhet"
             subtitle="Ett barns enhet eller delad enhet med PIN-kod"
           />
+          <SettingsLink to="/installera" icon="📲" title="Installera appen" subtitle="Lägg Fammis på hemskärmen" />
           <SettingsLink
             to="/installningar/basvaror"
             icon="🧂"

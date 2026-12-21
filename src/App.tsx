@@ -10,6 +10,7 @@ import LoginPage from './pages/auth/LoginPage.tsx'
 import SetPasswordPage from './pages/auth/SetPasswordPage.tsx'
 import CreateHouseholdPage from './pages/CreateHouseholdPage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import InstallPage from './pages/InstallPage.tsx'
 import KidDeviceScreen from './pages/kid/KidDeviceScreen.tsx'
 import KidHomePage from './pages/kid/KidHomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -41,6 +42,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/glomt-losenord" element={<ForgotPasswordPage />} />
+        <Route path="/installera" element={<InstallPage />} />
         <Route path="*" element={<LoginPage />} />
       </Routes>
     )
@@ -95,6 +97,7 @@ function SignedInApp() {
         <Route path="installningar/familj" element={<FamilyPage />} />
         <Route path="installningar/basvaror" element={<PantryPage />} />
         <Route path="installningar/barnens-enhet" element={<KidDevicesPage />} />
+        <Route path="installera" element={<InstallPage />} />
         {/* Old links from the login flow land on the start page. */}
         <Route path="glomt-losenord" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

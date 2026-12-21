@@ -724,5 +724,11 @@ await expectError('Parent cannot write the log', 'authenticated', uA,
   `insert into public.drive_import_log (household_id, file_id, file_name, status) values ('${hA}', 'x', 'x.json', 'imported')`)
 await expectError('anon cannot read the log', 'anon', null, `select * from public.drive_import_log`)
 
+// ===========================================================================
+// Phase 8: keepalive ping
+// ===========================================================================
+console.log('\n--- Phase 8: keepalive ---')
+await expectOk('anon can call ping()', 'anon', null, `select public.ping() as ok`, (r) => r.rows[0].ok === true)
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

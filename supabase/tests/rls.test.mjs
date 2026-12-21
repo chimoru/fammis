@@ -43,9 +43,22 @@ await db.exec(`
   grant all on storage.objects, storage.buckets to service_role;
 
   create publication supabase_realtime;
+
+  -- pg_net stand-in: records the HTTP requests instead of sending them.
+  create schema extensions;
+  create schema net;
+  create table net._test_requests (id bigserial primary key, url text, body jsonb, headers jsonb);
+  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+    headers jsonb default '{}', timeout_milliseconds integer default 5000)
+  returns bigint language sql as $$
+    insert into net._test_requests (url, body, headers) values (url, body, headers) returning id
+  $$;
 `)
 for (const file of migrationFiles) {
-  await db.exec(readFileSync(new URL(file, migrationsDir), 'utf8'))
+  const sql = readFileSync(new URL(file, migrationsDir), 'utf8')
+    // PGlite has no pg_net; the stand-in above is used instead.
+    .replace(/create extension if not exists pg_net[^;]*;/gi, '-- pg_net stubbed in tests')
+  await db.exec(sql)
   console.log(`Applied ${file}`)
 }
 console.log('')
@@ -648,6 +661,53 @@ for (const fn of [`ensure_task_instances('${monday}')`, `complete_task('${todayD
 }
 // Kids still see no food data.
 await expectOk('Kid 2 sees no recipes', 'authenticated', uKid2, `select * from public.recipes`, rows(0))
+
+// ===========================================================================
+// Phase 6: push subscriptions and the notify trigger
+// ===========================================================================
+console.log('\n--- Phase 6: push notifications ---')
+const upsertSub = (memberId, endpoint) =>
+  `insert into public.push_subscriptions (member_id, endpoint, p256dh, auth, user_agent)
+   values ('${memberId}', '${endpoint}', 'p256dh-key', 'auth-key', 'test')
+   on conflict (endpoint) do update set member_id = excluded.member_id, endpoint = excluded.endpoint,
+     p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent`
+await expectOk('Parent saves own subscription (upsert, new)', 'authenticated', uA, upsertSub(aMemberId, 'https://push.example/a1'), affected(1))
+await expectOk('Parent refreshes own subscription (upsert, same endpoint)', 'authenticated', uA, upsertSub(aMemberId, 'https://push.example/a1'), affected(1))
+await expectOk('Kid saves own subscription', 'authenticated', uKid2, upsertSub(kid2, 'https://push.example/k2'), affected(1))
+await expectError('Cannot save a subscription for someone else', 'authenticated', uA, upsertSub(kid2, 'https://push.example/x'))
+await expectError('Cannot take over another member\'s endpoint', 'authenticated', uB, upsertSub(bMemberId, 'https://push.example/a1'))
+await expectOk('Parent sees only own subscriptions', 'authenticated', uA, `select * from public.push_subscriptions`,
+  (r) => r.rows.length === 1 && r.rows[0].member_id === aMemberId)
+await expectOk('Kid sees only own subscriptions', 'authenticated', uKid2, `select * from public.push_subscriptions`, rows(1))
+await expectOk('Other household sees none', 'authenticated', uB, `select * from public.push_subscriptions`, rows(0))
+await expectOk('Other household cannot delete A subscriptions (0 rows)', 'authenticated', uB,
+  `delete from public.push_subscriptions`, affected(0))
+await expectError('anon cannot read subscriptions', 'anon', null, `select * from public.push_subscriptions`)
+await expectOk('Kid deletes own subscription', 'authenticated', uKid2,
+  `delete from public.push_subscriptions where member_id = '${kid2}'`, affected(1))
+
+// The trigger calls notify-parents (via pg_net) only when a task becomes pending.
+const requestCount = async () => (await db.query(`select count(*)::int as n from net._test_requests`)).rows[0].n
+const homeworkTask = (await expectOk('Parent creates another task', 'authenticated', uA, insertTask(kid2, 'Läxor', 'daily'))).rows[0].id
+await expectOk('ensure creates today\'s instance', 'authenticated', uKid2, `select public.ensure_task_instances('${today}')`)
+const homework = await inst(homeworkTask, today)
+const before = await requestCount()
+await expectOk('Kid completes → task pending', 'authenticated', uKid2, `select public.complete_task('${homework}')`)
+{
+  // Read the stand-in table as superuser (it is test-only).
+  const last = (await db.query(`select url, body from net._test_requests order by id desc limit 1`)).rows[0]
+  report('Trigger requested notify-parents for this instance',
+    last.url.endsWith('/functions/v1/notify-parents') && last.body.instance_id === homework, '')
+}
+const afterComplete = await requestCount()
+report('Exactly one request for the completion', afterComplete === before + 1, `(${before} → ${afterComplete})`)
+await expectOk('Parent rejects', 'authenticated', uA, `select public.reject_task('${homework}')`)
+await expectOk('Parent approves on the child\'s behalf', 'authenticated', uA, `select public.approve_task('${homework}')`)
+const afterReview = await requestCount()
+report('No requests for reject or approve', afterReview === afterComplete, `(${afterComplete} → ${afterReview})`)
+await expectOk('notified_at starts empty (set by the Edge Function)', 'service_role', null,
+  `select notified_at from public.task_instances where id = '${homework}'`, (r) => r.rows[0].notified_at === null)
+await expectError('Clients cannot call the trigger function', 'authenticated', uA, `select public.notify_parents_on_pending()`)
 
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { setBadge } from '../lib/push.ts'
 import { supabase } from '../lib/supabase.ts'
 import { AuthContext, type AuthState } from './authContext.ts'
 import { mustSetPassword as storedMustSetPassword, setMustSetPassword } from './authRedirect.ts'
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // On a kids' device, signing out returns to the kids' screen.
         writeAdultLogin(false)
         setAdultLoginState(false)
+        setBadge(0)
         queryClient.clear()
       }
     })

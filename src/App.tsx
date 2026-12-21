@@ -87,7 +87,7 @@ function SignedInApp() {
         <Route path="installningar" element={<SettingsPage />} />
         <Route path="installningar/familj" element={<FamilyPage />} />
         <Route path="installningar/basvaror" element={<PantryPage />} />
-        <Route path="installningar/barnens-ipad" element={<KidDevicesPage />} />
+        <Route path="installningar/barnens-enhet" element={<KidDevicesPage />} />
         {/* Old links from the login flow land on the start page. */}
         <Route path="glomt-losenord" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

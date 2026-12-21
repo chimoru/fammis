@@ -23,7 +23,7 @@ export default function KidLoginSection({ child }: { child: Member }) {
   function handleRemove() {
     if (
       !window.confirm(
-        `Ta bort inloggningen för ${child.display_name}? Barnet kan inte logga in förrän du sätter en ny PIN-kod eller gör en iPad till barnets.`,
+        `Ta bort inloggningen för ${child.display_name}? Barnet kan inte logga in förrän du sätter en ny PIN-kod eller gör en enhet till barnets.`,
       )
     )
       return
@@ -36,7 +36,7 @@ export default function KidLoginSection({ child }: { child: Member }) {
       ? `Låst efter för många fel försök, till kl. ${format(new Date(status.locked_until), 'HH:mm')}. En ny PIN-kod låser upp.`
       : status.has_pin
         ? 'Har PIN-kod.'
-        : 'Har inloggning utan PIN-kod (eget barns iPad).'
+        : 'Har inloggning utan PIN-kod (ett barns enhet).'
 
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3">
@@ -59,7 +59,7 @@ export default function KidLoginSection({ child }: { child: Member }) {
           {setPin.isPending ? 'Sparar …' : status?.has_pin ? 'Byt' : 'Spara'}
         </Button>
       </form>
-      <p className="text-xs text-slate-500">PIN-koden behövs bara på en delad iPad.</p>
+      <p className="text-xs text-slate-500">PIN-koden behövs bara på en delad enhet.</p>
       <SuccessText>{saved && 'PIN-koden är sparad.'}</SuccessText>
       <ErrorText>
         {(setPin.error || removeLogin.error) && errorMessage(setPin.error ?? removeLogin.error)}

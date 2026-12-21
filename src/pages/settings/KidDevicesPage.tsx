@@ -11,13 +11,13 @@ import { useMembers } from '../../data/members.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { supabase } from '../../lib/supabase.ts'
 
-// Settings → Kids' iPad: turn this device into a kids' device (single child or
+// Settings → Kids' device: turn this device into a kids' device (single child or
 // shared), and list/revoke the household's kids' devices.
 export default function KidDevicesPage() {
   const { kidDevice } = useAuth()
   return (
     <>
-      <PageHeader title="Barnens iPad" backTo="/installningar" />
+      <PageHeader title="Barnens enhet" backTo="/installningar" />
       <div className="flex flex-col gap-4">
         {kidDevice ? <ThisDeviceIsKids /> : <MakeKidDevice />}
         <DeviceList />
@@ -31,7 +31,7 @@ function ThisDeviceIsKids() {
   const revoke = useRevokeKidDevice()
 
   function stop() {
-    if (!window.confirm('Sluta använda den här enheten som barnens iPad?')) return
+    if (!window.confirm('Sluta använda den här enheten som barnens enhet?')) return
     revoke.mutate(kidDevice!.id, { onSettled: () => setKidDevice(null) })
   }
 
@@ -39,15 +39,24 @@ function ThisDeviceIsKids() {
     <Card className="flex flex-col gap-3">
       <h2 className="font-semibold text-slate-900">Den här enheten</h2>
       <p className="text-slate-700">
-        Den här enheten är barnens iPad ({kidDevice!.mode === 'single' ? 'ett barns iPad' : 'delad iPad'}). När du
+        Den här enheten är barnens ({kidDevice!.mode === 'single' ? 'ett barns enhet' : 'delad enhet'}). När du
         loggar ut visas barnens läge igen.
       </p>
       <ErrorText>{revoke.error && errorMessage(revoke.error)}</ErrorText>
       <Button variant="danger" onClick={stop} disabled={revoke.isPending}>
-        Sluta vara barnens iPad
+        Sluta vara barnens enhet
       </Button>
     </Card>
   )
+}
+
+/** Suggested device name: "Barnens iPad", "Barnens telefon" or "Barnens enhet". */
+function defaultDeviceName(): string {
+  const ua = navigator.userAgent
+  // iPadOS reports itself as a Mac; touch support gives it away.
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'Barnens iPad'
+  if (/iPhone|Android.+Mobile/.test(ua)) return 'Barnens telefon'
+  return 'Barnens enhet'
 }
 
 function MakeKidDevice() {
@@ -59,7 +68,7 @@ function MakeKidDevice() {
 
   const [mode, setMode] = useState<KidDeviceMode>('single')
   const [childId, setChildId] = useState('')
-  const [name, setName] = useState('Barnens iPad')
+  const [name, setName] = useState(defaultDeviceName)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -70,8 +79,8 @@ function MakeKidDevice() {
     event.preventDefault()
     const message =
       mode === 'single'
-        ? `Göra den här enheten till ${selectedChild?.display_name}s iPad? Du loggas ut här, och appen öppnas sedan direkt på ${selectedChild?.display_name}s sida.`
-        : 'Göra den här enheten till en delad iPad? Du loggas ut här, och barnen väljer sin profil och skriver sin PIN-kod.'
+        ? `Göra den här enheten till ${selectedChild?.display_name}s enhet? Du loggas ut här, och appen öppnas sedan direkt på ${selectedChild?.display_name}s sida.`
+        : 'Göra den här enheten till en delad enhet? Du loggas ut här, och barnen väljer sin profil och skriver sin PIN-kod.'
     if (!window.confirm(message)) return
 
     setBusy(true)
@@ -119,17 +128,17 @@ function MakeKidDevice() {
   return (
     <Card>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <h2 className="font-semibold text-slate-900">Gör den här enheten till barnens iPad</h2>
+        <h2 className="font-semibold text-slate-900">Gör den här enheten till barnens</h2>
         <p className="text-sm text-slate-600">
-          Gör det här i appen på hemskärmen, på den iPad som barnen ska använda. Du loggas ut här efteråt.
+          Gör det här i appen på hemskärmen, på den iPad eller telefon som barnen ska använda. Du loggas ut här efteråt.
         </p>
 
-        {option('single', '🧒 Ett barns iPad', 'Öppnas direkt på barnets sida. Ingen profilväljare och ingen PIN-kod.')}
-        {option('shared', '👧👦 Delad iPad', 'Barnen väljer sin profil och skriver sin PIN-kod.')}
+        {option('single', '🧒 Ett barns enhet', 'Öppnas direkt på barnets sida. Ingen profilväljare och ingen PIN-kod.')}
+        {option('shared', '👧👦 Delad enhet', 'Barnen väljer sin profil och skriver sin PIN-kod.')}
 
         {mode === 'single' ? (
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-            Vems iPad?
+            Vems enhet?
             <select
               value={childId}
               onChange={(e) => setChildId(e.target.value)}
@@ -167,7 +176,7 @@ function MakeKidDevice() {
         <TextField label="Namn på enheten" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={!canSubmit || busy}>
-          {busy ? 'Gör om …' : 'Gör till barnens iPad'}
+          {busy ? 'Gör om …' : 'Gör till barnens enhet'}
         </Button>
       </form>
     </Card>
@@ -197,7 +206,7 @@ function DeviceList() {
                   {device.id === kidDevice?.id && <span className="font-normal text-slate-500"> (den här)</span>}
                 </span>
                 <span className="block text-sm text-slate-500">
-                  {child ? `${child.display_name}s iPad` : 'Delad'} ·{' '}
+                  {child ? `${child.display_name}s enhet` : 'Delad'} ·{' '}
                   {device.last_used_at
                     ? `senast använd ${format(new Date(device.last_used_at), 'd MMM HH:mm', { locale: sv })}`
                     : 'inte använd än'}

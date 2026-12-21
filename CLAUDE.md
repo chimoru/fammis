@@ -165,6 +165,16 @@ docs/                   google-drive-setup.md (user guide, Swedish)
 - **Errors and crashes:** every user-facing error goes through `errorMessage()` (Swedish,
   incl. offline detection for Chrome/Safari/Firefox). `ErrorBoundary` shows a reload
   screen instead of a blank page.
+- **Kids' design ("Stjärnjakten"):** kid screens use the Fredoka font (bundled via
+  `@fontsource/fredoka`, precached), `kid-*` colours and the `kid-sticker` / `kid-press`
+  utilities from `src/index.css`, and components in `src/components/kid/` (StarJar,
+  StarIcon, KidCelebration). Points are called "stjärnor" for kids. The celebration shows
+  once per child and week (localStorage `fammis.celebrated.<member>.<week>`).
+- **Avatars:** `members.avatar` holds a pixel-art key (`src/data/avatars.ts`, same list as
+  the column's check constraint); `MemberAvatar` falls back to `avatar_emoji`, then the
+  initial. Children change their own picture and colour only through `set_my_avatar()`.
+  A new avatar = a sprite in `scripts/generate-avatars.py`, its key in `avatars.ts` AND a
+  migration that extends the check constraint.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -248,6 +258,10 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Phase 8 (this branch):** parent start page (dinner today, week, review count, points,
   latest list), `ping()` + `keepalive.yml`, install page (`/installera`, also before
   login), loading/empty states, Swedish offline/auth errors, ErrorBoundary.
+- **Kids' design (branch feat/kids-design):** Stjärnjakten kid view (star jar, week strip,
+  sticker task cards, "Veckans uppdrag", celebration), kid avatar picker, pixel-art
+  avatars everywhere, redesigned profile picker and PIN pad. Design canvas: claude.ai
+  artifact "Fammis – barnvyn (designförslag)". RLS tests: 278 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

@@ -3,6 +3,7 @@ import { useMembers } from '../data/members.ts'
 import { adultAverage, formatRating, ratingFor } from '../data/ratings.ts'
 import { useRecipeImageUrls, useRecipes } from '../data/recipes.ts'
 import type { RecipeListItem } from '../data/types.ts'
+import MemberAvatar from './MemberAvatar.tsx'
 import RecipeImage from './RecipeImage.tsx'
 
 // Full-screen searchable list of published recipes, showing the children's
@@ -93,8 +94,8 @@ export default function RecipePicker({
                     {children.map((child) => {
                       const rating = ratingFor(recipe.recipe_ratings, child.id)
                       return (
-                        <span key={child.id} title={`${child.display_name}s betyg`}>
-                          {child.avatar_emoji ?? child.display_name.charAt(0)} {rating ? `★ ${rating}` : '–'}
+                        <span key={child.id} title={`${child.display_name}s betyg`} className="flex items-center gap-1">
+                          <MemberAvatar member={child} size={20} /> {rating ? `★ ${rating}` : '–'}
                         </span>
                       )
                     })}

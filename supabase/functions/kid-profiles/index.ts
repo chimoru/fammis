@@ -11,6 +11,7 @@ interface ChildRow {
   id: string;
   display_name: string;
   avatar_emoji: string | null;
+  avatar: string | null;
   color: string | null;
   sort_order: number;
   member_secrets: { pin_hash: string | null; locked_until: string | null } | null;
@@ -29,7 +30,7 @@ export default {
 
       let query = admin
         .from("members")
-        .select("id, display_name, avatar_emoji, color, sort_order, member_secrets(pin_hash, locked_until)")
+        .select("id, display_name, avatar_emoji, avatar, color, sort_order, member_secrets(pin_hash, locked_until)")
         .eq("household_id", device.household_id)
         .eq("role", "child")
         .not("user_id", "is", null)
@@ -49,6 +50,7 @@ export default {
             id: c.id,
             display_name: c.display_name,
             avatar_emoji: c.avatar_emoji,
+            avatar: c.avatar,
             color: c.color,
             locked_until: lockedUntil && new Date(lockedUntil).getTime() > now ? lockedUntil : null,
           };

@@ -23,6 +23,7 @@ export interface KidProfile {
   id: string
   display_name: string
   avatar_emoji: string | null
+  avatar: string | null
   color: string | null
   locked_until: string | null
 }

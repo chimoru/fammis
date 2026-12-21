@@ -730,5 +730,28 @@ await expectError('anon cannot read the log', 'anon', null, `select * from publi
 console.log('\n--- Phase 8: keepalive ---')
 await expectOk('anon can call ping()', 'anon', null, `select public.ping() as ok`, (r) => r.rows[0].ok === true)
 
+// ===========================================================================
+// Kids' design: pixel-art avatars
+// ===========================================================================
+console.log('\n--- Avatars ---')
+await expectOk('Kid sets own avatar and colour', 'authenticated', uKid2,
+  `select public.set_my_avatar('dragon', '#2BB39A')`)
+await expectOk('Kid avatar saved and visible to the parent', 'authenticated', uA,
+  `select avatar, color from public.members where id = '${kid2}'`,
+  (r) => r.rows[0].avatar === 'dragon' && r.rows[0].color === '#2BB39A')
+await expectError('Unknown avatar rejected', 'authenticated', uKid2, `select public.set_my_avatar('t-rex', '#2BB39A')`)
+await expectError('Invalid colour rejected', 'authenticated', uKid2, `select public.set_my_avatar('fox', 'red')`)
+await expectOk('Kid cannot change a sibling (only own row changes)', 'authenticated', uKid2,
+  `select public.set_my_avatar('bee', '#FFC53D')`)
+await expectOk('Sibling unchanged', 'service_role', null,
+  `select avatar from public.members where id = '${kid3}'`, (r) => r.rows[0].avatar === null)
+await expectOk('Kid still cannot update members directly (0 rows)', 'authenticated', uKid2,
+  `update public.members set avatar = 'owl' where id = '${kid2}'`, affected(0))
+await expectOk('Parent sets a child avatar directly', 'authenticated', uA,
+  `update public.members set avatar = 'owl' where id = '${kid3}'`, affected(1))
+await expectError('anon cannot call set_my_avatar', 'anon', null, `select public.set_my_avatar('fox', '#FF8A3D')`)
+await expectError('User without household cannot call set_my_avatar', 'authenticated', '00000000-0000-0000-0000-0000000000ff',
+  `select public.set_my_avatar('fox', '#FF8A3D')`)
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

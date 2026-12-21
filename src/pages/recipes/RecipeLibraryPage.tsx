@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import RecipeImage from '../../components/RecipeImage.tsx'
 import { Card, ErrorText } from '../../components/ui.tsx'
@@ -173,8 +174,8 @@ function RecipeCard({
           {childMembers.map((child) => {
             const rating = ratingFor(recipe.recipe_ratings, child.id)
             return rating === null ? null : (
-              <span key={child.id} title={`${child.display_name}s betyg`}>
-                {child.avatar_emoji ?? child.display_name.charAt(0)} {rating}
+              <span key={child.id} title={`${child.display_name}s betyg`} className="flex items-center gap-0.5">
+                <MemberAvatar member={child} size={18} /> {rating}
               </span>
             )
           })}

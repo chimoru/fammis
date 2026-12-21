@@ -15,6 +15,8 @@ export interface Member {
   display_name: string
   role: MemberRole
   avatar_emoji: string | null
+  /** Pixel-art avatar key (src/data/avatars.ts); preferred over avatar_emoji. */
+  avatar: string | null
   color: string | null
   sort_order: number
   created_at: string

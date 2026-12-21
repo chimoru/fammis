@@ -52,11 +52,13 @@ src/
   main.tsx              App entry: QueryClientProvider + AuthProvider + HashRouter
   App.tsx               Top-level routing: login / set password / household setup / parent tabs
   auth/                 Session state (AuthProvider, useAuth) and email-link redirect handling
-  data/                 Row types and TanStack Query hooks per table (members.ts, …)
+  data/                 Row types and TanStack Query hooks per table (members, recipes,
+                        pantry), recipeJson.ts (appendix A parser), units.ts, ratings.ts
   components/           Shared UI (ui.tsx, ParentLayout with tab bar, forms)
   pages/                One component per page (auth/, settings/, …)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
   lib/errors.ts         Translates errors to Swedish messages
+  lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
   sw.ts                 Service worker (app shell precache; push added in phase 6)
 public/                 favicon.svg, icons/ (placeholder PWA icons)
 scripts/                generate-icons.mjs (npm run icons)
@@ -86,6 +88,14 @@ supabase/
   `{ error: "<code>" }`; the frontend maps codes to Swedish in `src/lib/errors.ts`.
   Type-check locally with `npx deno@2 check --config deno.json --no-lock index.ts`
   inside the function folder.
+- **Recipes:** saved through the `save_recipe(p_recipe, p_ingredients)` RPC (security
+  invoker, one transaction, replaces all ingredients). Imported recipes are saved with
+  `status = 'draft'` and opened in the form; the library only lists published recipes.
+- **Recipe images:** private bucket `recipe-images`, path `<household_id>/<recipe_id>.webp`,
+  storage policies allow parents of that household only. Shown via signed URLs
+  (`useRecipeImageUrls`, one batch request, cached ~50 min). WebP is encoded with
+  `canvas.toBlob`; Safari cannot encode WebP, so `@jsquash/webp` (WASM, lazy-loaded) is
+  the fallback. The image is deleted before its recipe.
 - **RLS tests:** every new table/policy gets cases in `supabase/tests/rls.test.mjs`.
   The test stubs `auth.uid()` via `request.jwt.claim.sub` and the roles
   `anon`/`authenticated`/`service_role`.
@@ -121,14 +131,17 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 
 ## Status
 
-- **Current phase:** 1 – Family and parents (in review, awaiting approval).
+- **Current phase:** 2 – Recipes (in review, awaiting approval).
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
-- **Phase 1 (this branch):** `households` + `members` with RLS and helper functions
-  (`my_member_id`, `my_household_id`, `is_parent`), `create_household()` RPC,
-  parent login/logout/forgot password/set password, parent tab layout, Settings →
-  Family (add/edit/delete children, edit parents), `invite-parent` Edge Function,
-  RLS tests (38 cases) in CI.
-- **Next:** phase 2 – recipes.
+- **Phase 1:** done and tested in production (households, members, RLS helpers,
+  `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
+- **Phase 2 (this branch):** `recipes`, `recipe_ingredients`, `recipe_ratings`,
+  `pantry_staples`, `save_recipe()` RPC, `recipe-images` bucket + storage policies;
+  library (search, tag filter, sort by adults' or a child's rating, drafts list),
+  recipe page with per-member star ratings, recipe form with image upload, paste-JSON
+  import as draft, Settings → Pantry staples. Also revoked EXECUTE on Supabase's
+  `rls_auto_enable()`. RLS tests: 85 cases.
+- **Next:** phase 3 – weekly plan and shopping lists.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),
@@ -136,9 +149,10 @@ These cannot be set from the repo (the CI token has no Auth config permission):
     Edge Functions (read/write). Permissions cannot be changed after creation; if a
     deploy fails with a permission error, create a new token and replace the secret.
   - `supabase link` warns that the token cannot read secret API keys. Expected and harmless.
-  - Supabase's built-in email service only delivers to members of the Supabase
-    organization and is heavily rate limited. Inviting someone outside the org needs
-    custom SMTP (Authentication → Emails → SMTP Settings). Not set up yet.
+  - Auth emails are sent through custom SMTP (Resend, `smtp.resend.com:465`) with a
+    Fammis-only API key that has sending access only. The Resend free-tier quota
+    (100/day, 3,000/month) is shared with another app. Email templates are still
+    Supabase's English defaults.
   - Commits in this repo use the GitHub noreply email (repo-local git config), so no
     personal email ends up in the public history.
 - **Decisions:**

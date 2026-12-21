@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { usePendingInstances } from '../data/tasks.ts'
+import { setBadge } from '../lib/push.ts'
 
 const tabs = [
   { to: '/', label: 'Hem', icon: '🏠', end: true },
@@ -11,6 +14,13 @@ const tabs = [
 
 // Layout for parents: page content plus a tab bar at the bottom.
 export default function ParentLayout() {
+  // Keep the app icon badge = tasks waiting for review (on open and after review).
+  const { data: pending } = usePendingInstances()
+  const pendingCount = pending?.length ?? 0
+  useEffect(() => {
+    if (pending) setBadge(pendingCount)
+  }, [pending, pendingCount])
+
   return (
     <div className="min-h-screen bg-slate-100">
       <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
@@ -35,7 +45,12 @@ export default function ParentLayout() {
                 <span className="text-xl" aria-hidden>
                   {tab.icon}
                 </span>
-                <span className="max-w-full truncate">{tab.label}</span>
+                <span className="relative max-w-full truncate">
+                  {tab.label}
+                  {tab.to === '/uppgifter' && pendingCount > 0 && (
+                    <span className="ml-0.5 rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{pendingCount}</span>
+                  )}
+                </span>
               </NavLink>
             </li>
           ))}

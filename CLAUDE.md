@@ -64,14 +64,16 @@ src/
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
-  sw.ts                 Service worker (app shell precache; push added in phase 6)
+  sw.ts                 Service worker: app shell precache, push → notification + badge
+  lib/push.ts           Web Push subscribe/unsubscribe, setBadge()
 public/                 favicon.svg, icons/ (placeholder PWA icons)
 scripts/                generate-icons.mjs (npm run icons)
 supabase/
   config.jsonc          Supabase CLI config (local) + per-function settings
   migrations/           SQL migrations (the only way to change the database)
   functions/            Edge Functions (Deno): invite-parent, kid-account,
-                        kid-device-register, kid-profiles, kid-login; _shared/kid.ts
+                        kid-device-register, kid-profiles, kid-login, notify-parents;
+                        _shared/kid.ts
   tests/rls.test.mjs    RLS tests on PGlite (npm run test:db)
 .github/workflows/
   ci.yml                Lint, type check, build and RLS tests on every pull request
@@ -130,6 +132,18 @@ supabase/
   `weekly_points` is a security-invoker view. Allowance: `allowance_settings` (upserted),
   `close_allowance_week` locks the result (threshold rule), `mark_allowance_paid`. RPC
   errors use custom SQLSTATEs FM001–FM006, mapped in `src/lib/errors.ts`.
+- **Notifications:** when a task instance becomes `pending`, the trigger
+  `task_instances_notify_parents` calls `notify-parents` with pg_net (a "database
+  webhook" written as a migration; the function URL is in the migration). The function
+  needs no key: it only sends for a pending instance whose `notified_at` is older than
+  `completed_at`, then sets `notified_at`. It encrypts with `npm:web-push` and sends with
+  `fetch`; 404/410 subscriptions are deleted. Payload `{ title, body, badge, url, tag }`;
+  the service worker shows it and calls `setAppBadge`. The app also sets the badge to the
+  number of pending tasks (ParentLayout) and clears it on sign-out. VAPID: public key in
+  `VITE_VAPID_PUBLIC_KEY` (GitHub variable), private key + subject as Supabase secrets
+  (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), set with
+  `npx supabase secrets set --env-file supabase/.env.vapid` (git-ignored file).
+  Push on iOS works only in the installed home-screen app.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -153,7 +167,7 @@ supabase/
 ## GitHub configuration
 
 - **Secrets:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`.
-- **Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- **Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_VAPID_PUBLIC_KEY`.
 - **Pages:** Settings → Pages → Source: GitHub Actions.
 - The build sets Vite `base` from `BASE_PATH` (`/<repo-name>/` in the Pages workflow).
 
@@ -169,7 +183,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 
 ## Status
 
-- **Current phase:** 5 – Tasks and points (in review, awaiting approval).
+- **Current phase:** 6 – Notifications and badge (in review, awaiting approval).
 - **Phase 0:** done (scaffold, PWA, workflows, Supabase project linked, Pages live).
 - **Phase 1:** done and tested in production (households, members, RLS helpers,
   `create_household()`, parent auth flows, tab layout, Settings → Family, `invite-parent`).
@@ -198,8 +212,12 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   `allowance_weeks` + RPCs; Uppgifter tab (review list, week results with close/pay,
   points per child, child's week, manage tasks), allowance settings under Family → child,
   kid home page (week strip, today open, "Veckans uppdrag", allowance meter with points
-  "på väg in"). RLS tests: 240 cases.
-- **Next:** phase 6 – notifications and badge.
+  "på väg in"). RLS tests: 240 cases. Merged, deployed and tested in production
+  (closing a week can first be tested after the week has ended).
+- **Phase 6 (this branch):** `push_subscriptions`, `task_instances.notified_at`, pg_net
+  trigger, `notify-parents`, service worker push/notificationclick, Settings →
+  "Aktivera notiser", app badge + count on the Uppgifter tab. RLS tests: 261 cases.
+- **Next:** phase 7 – import from link and Google Drive.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.
   - `SUPABASE_ACCESS_TOKEN` is a project-scoped token with only: Project settings (read),

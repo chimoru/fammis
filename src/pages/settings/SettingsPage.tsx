@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext.ts'
+import NotificationsCard from '../../components/NotificationsCard.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import { Button, Card } from '../../components/ui.tsx'
 import { useMe } from '../../data/members.ts'
@@ -28,6 +29,8 @@ export default function SettingsPage() {
             subtitle="Sådant ni brukar ha hemma"
           />
         </Card>
+
+        <NotificationsCard />
 
         <Card>
           <p className="text-sm text-slate-500">Inloggad som</p>

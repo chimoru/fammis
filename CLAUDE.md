@@ -96,6 +96,10 @@ supabase/
   (`useRecipeImageUrls`, one batch request, cached ~50 min). WebP is encoded with
   `canvas.toBlob`; Safari cannot encode WebP, so `@jsquash/webp` (WASM, lazy-loaded) is
   the fallback. The image is deleted before its recipe.
+- **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
+  sent column*, including the key columns. A table that is upserted from the client needs
+  UPDATE grants on all those columns, and its update policy `with check` must be as strict
+  as the insert policy. RLS tests must use that exact SQL form (see `upsertRating`).
 - **RLS tests:** every new table/policy gets cases in `supabase/tests/rls.test.mjs`.
   The test stubs `auth.uid()` via `request.jwt.claim.sub` and the roles
   `anon`/`authenticated`/`service_role`.
@@ -140,7 +144,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   library (search, tag filter, sort by adults' or a child's rating, drafts list),
   recipe page with per-member star ratings, recipe form with image upload, paste-JSON
   import as draft, Settings → Pantry staples. Also revoked EXECUTE on Supabase's
-  `rls_auto_enable()`. RLS tests: 85 cases.
+  `rls_auto_enable()`. Merged and deployed. Fix: rating upsert needed UPDATE grants
+  on the key columns (migration `fix_recipe_rating_upsert`). RLS tests: 91 cases.
 - **Next:** phase 3 – weekly plan and shopping lists.
 - **Infrastructure notes:**
   - Supabase project: region eu-north-1 (Stockholm), Postgres 17, free tier.

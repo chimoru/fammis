@@ -404,5 +404,74 @@ await expectOk('A deletes the shopping list', 'authenticated', uA,
 await expectOk('List items cascade-deleted', 'service_role', null,
   `select * from public.shopping_list_items where list_id = '${listA}'`, rows(0))
 
+// ===========================================================================
+// Phase 4: kid login secrets and kids' devices
+// ===========================================================================
+console.log('\n--- Phase 4: kid login and devices ---')
+// Edge Functions (service role) create these rows.
+await expectOk('service_role stores a PIN hash', 'service_role', null,
+  `insert into public.member_secrets (member_id, pin_hash) values ('${kidMemberId}', 'pbkdf2$test')`, affected(1))
+const sharedDevice = (await expectOk('service_role registers a shared device', 'service_role', null,
+  `insert into public.kid_devices (household_id, token_hash, name) values ('${hA}', 'hash-shared', 'Delad iPad') returning id`)).rows[0].id
+const singleDevice = (await expectOk('service_role registers a single-child device', 'service_role', null,
+  `insert into public.kid_devices (household_id, token_hash, name, member_id) values ('${hA}', 'hash-single', 'Barnets iPad', '${kidMemberId}') returning id`)).rows[0].id
+
+// Nobody but the service role touches the secret tables.
+for (const table of ['member_secrets', 'kid_devices']) {
+  await expectError(`Parent cannot read ${table}`, 'authenticated', uA, `select * from public.${table}`)
+  await expectError(`Kid cannot read ${table}`, 'authenticated', uKid, `select * from public.${table}`)
+  await expectError(`anon cannot read ${table}`, 'anon', null, `select * from public.${table}`)
+}
+await expectError('Parent cannot write PIN hashes', 'authenticated', uA,
+  `insert into public.member_secrets (member_id, pin_hash) values ('${aMemberId}', 'x')`)
+await expectError('Kid cannot reset own lock', 'authenticated', uKid,
+  `update public.member_secrets set failed_attempts = 0`)
+await expectError('Parent cannot insert devices directly', 'authenticated', uA,
+  `insert into public.kid_devices (household_id, token_hash, name) values ('${hA}', 'x', 'X')`)
+
+// list_kid_logins
+await expectOk('Parent sees login status of own children', 'authenticated', uA,
+  `select * from public.list_kid_logins()`,
+  (r) => r.rows.length === 1 && r.rows[0].member_id === kidMemberId && r.rows[0].has_login === true && r.rows[0].has_pin === true && r.rows[0].locked_until === null)
+await expectOk('No PIN hash column is exposed', 'authenticated', uA,
+  `select * from public.list_kid_logins()`, (r) => !('pin_hash' in r.rows[0]))
+await db.exec(`update public.member_secrets set locked_until = now() + interval '5 minutes' where member_id = '${kidMemberId}'`)
+await expectOk('Lock time is shown while locked', 'authenticated', uA,
+  `select locked_until from public.list_kid_logins()`, (r) => r.rows[0].locked_until !== null)
+await expectOk('Kid gets no login list', 'authenticated', uKid, `select * from public.list_kid_logins()`, rows(0))
+await expectOk('Other household gets nothing of A', 'authenticated', uB, `select * from public.list_kid_logins()`, rows(0))
+await expectError('anon cannot call list_kid_logins', 'anon', null, `select * from public.list_kid_logins()`)
+
+// list_kid_devices / revoke_kid_device
+await expectOk('Parent lists own active devices (2)', 'authenticated', uA,
+  `select * from public.list_kid_devices()`, (r) => r.rows.length === 2 && !('token_hash' in r.rows[0]))
+await expectOk('Kid lists no devices', 'authenticated', uKid, `select * from public.list_kid_devices()`, rows(0))
+await expectOk('B lists no A devices', 'authenticated', uB, `select * from public.list_kid_devices()`, rows(0))
+await expectOk('B cannot revoke A device', 'authenticated', uB,
+  `select public.revoke_kid_device('${sharedDevice}') as ok`, (r) => r.rows[0].ok === false)
+await expectError('Kid cannot revoke devices', 'authenticated', uKid,
+  `select public.revoke_kid_device('${sharedDevice}')`)
+await expectError('anon cannot revoke devices', 'anon', null,
+  `select public.revoke_kid_device('${sharedDevice}')`)
+await expectOk('Parent revokes own device', 'authenticated', uA,
+  `select public.revoke_kid_device('${sharedDevice}') as ok`, (r) => r.rows[0].ok === true)
+await expectOk('Revoked device is no longer listed', 'authenticated', uA,
+  `select id from public.list_kid_devices()`, (r) => r.rows.length === 1 && r.rows[0].id === singleDevice)
+await expectOk('Revoking twice returns false', 'authenticated', uA,
+  `select public.revoke_kid_device('${sharedDevice}') as ok`, (r) => r.rows[0].ok === false)
+
+// Kid with login still sees no food data (PLAN.md section 6).
+for (const table of ['recipes', 'recipe_ingredients', 'recipe_ratings', 'pantry_staples', 'meal_plan_entries', 'shopping_lists', 'shopping_list_items']) {
+  await expectOk(`Logged-in kid sees 0 rows in ${table}`, 'authenticated', uKid, `select * from public.${table}`, rows(0))
+}
+
+// Removing a child removes its secrets and its single-child device.
+await expectOk('Deleting the kid member cascades', 'service_role', null,
+  `delete from public.members where id = '${kidMemberId}'`, affected(1))
+await expectOk('Secrets and device gone with the member', 'service_role', null,
+  `select (select count(*) from public.member_secrets where member_id = '${kidMemberId}')::int
+        + (select count(*) from public.kid_devices where id = '${singleDevice}')::int as n`,
+  (r) => r.rows[0].n === 0)
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

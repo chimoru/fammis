@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext } from 'react'
+import type { KidDevice } from './kidDevice.ts'
 
 export interface AuthState {
   session: Session | null
@@ -8,6 +9,12 @@ export interface AuthState {
   /** True after following an invite or password-reset link. */
   mustSetPassword: boolean
   passwordSet: () => void
+  /** Set when this device is a kids' device (token in localStorage). */
+  kidDevice: KidDevice | null
+  setKidDevice: (device: KidDevice | null) => void
+  /** An adult chose "Vuxen? Logga in" on a kids' device. */
+  adultLogin: boolean
+  setAdultLogin: (value: boolean) => void
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { useAuth } from '../../auth/authContext.ts'
 import { takeRedirectError } from '../../auth/authRedirect.ts'
 import { AuthScreen, Button, ErrorText, TextField } from '../../components/ui.tsx'
 import { errorMessage } from '../../lib/errors.ts'
 import { supabase } from '../../lib/supabase.ts'
 
 export default function LoginPage() {
+  const { kidDevice, setAdultLogin } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,6 +55,11 @@ export default function LoginPage() {
       <Link to="/glomt-losenord" className="text-center text-sm text-teal-700 underline">
         Glömt lösenordet?
       </Link>
+      {kidDevice && (
+        <button type="button" onClick={() => setAdultLogin(false)} className="text-center text-sm text-slate-500 underline">
+          ‹ Tillbaka till barnens läge
+        </button>
+      )}
     </AuthScreen>
   )
 }

@@ -4,12 +4,15 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase.ts'
 import { AuthContext, type AuthState } from './authContext.ts'
 import { mustSetPassword as storedMustSetPassword, setMustSetPassword } from './authRedirect.ts'
+import { readAdultLogin, readKidDevice, writeAdultLogin, writeKidDevice, type KidDevice } from './kidDevice.ts'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [mustSetPassword, setMustSetPasswordState] = useState(storedMustSetPassword)
+  const [kidDevice, setKidDeviceState] = useState<KidDevice | null>(readKidDevice)
+  const [adultLogin, setAdultLoginState] = useState(readAdultLogin)
 
   useEffect(() => {
     // getSession() waits until tokens in the URL (from email links) are processed.
@@ -29,6 +32,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT') {
         setMustSetPassword(false)
         setMustSetPasswordState(false)
+        // On a kids' device, signing out returns to the kids' screen.
+        writeAdultLogin(false)
+        setAdultLoginState(false)
         queryClient.clear()
       }
     })
@@ -44,8 +50,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMustSetPassword(false)
         setMustSetPasswordState(false)
       },
+      kidDevice,
+      setKidDevice: (device) => {
+        writeKidDevice(device)
+        setKidDeviceState(device)
+      },
+      adultLogin,
+      setAdultLogin: (value) => {
+        writeAdultLogin(value)
+        setAdultLoginState(value)
+      },
     }),
-    [session, loading, mustSetPassword],
+    [session, loading, mustSetPassword, kidDevice, adultLogin],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -10,6 +10,7 @@ import LoginPage from './pages/auth/LoginPage.tsx'
 import SetPasswordPage from './pages/auth/SetPasswordPage.tsx'
 import CreateHouseholdPage from './pages/CreateHouseholdPage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import KidDeviceScreen from './pages/kid/KidDeviceScreen.tsx'
 import KidPlaceholderPage from './pages/KidPlaceholderPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import WeekPlanPage from './pages/plan/WeekPlanPage.tsx'
@@ -19,15 +20,19 @@ import RecipeFormPage from './pages/recipes/RecipeFormPage.tsx'
 import RecipeLibraryPage from './pages/recipes/RecipeLibraryPage.tsx'
 import RecipePage from './pages/recipes/RecipePage.tsx'
 import FamilyPage from './pages/settings/FamilyPage.tsx'
+import KidDevicesPage from './pages/settings/KidDevicesPage.tsx'
 import ShoppingListPage from './pages/shopping/ShoppingListPage.tsx'
 import ShoppingListsPage from './pages/shopping/ShoppingListsPage.tsx'
 import PantryPage from './pages/settings/PantryPage.tsx'
 import SettingsPage from './pages/settings/SettingsPage.tsx'
 
 export default function App() {
-  const { session, loading, mustSetPassword } = useAuth()
+  const { session, loading, mustSetPassword, kidDevice, adultLogin } = useAuth()
 
   if (loading) return <FullScreenLoader />
+
+  // Kids' device with nobody signed in: profile picker / automatic sign-in.
+  if (!session && kidDevice && !adultLogin) return <KidDeviceScreen />
 
   if (!session) {
     return (
@@ -82,6 +87,7 @@ function SignedInApp() {
         <Route path="installningar" element={<SettingsPage />} />
         <Route path="installningar/familj" element={<FamilyPage />} />
         <Route path="installningar/basvaror" element={<PantryPage />} />
+        <Route path="installningar/barnens-ipad" element={<KidDevicesPage />} />
         {/* Old links from the login flow land on the start page. */}
         <Route path="glomt-losenord" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

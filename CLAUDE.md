@@ -66,8 +66,10 @@ src/
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
   sw.ts                 Service worker: app shell precache, push → notification + badge
   lib/push.ts           Web Push subscribe/unsubscribe, setBadge()
-public/                 favicon.svg, icons/ (placeholder PWA icons)
-scripts/                generate-icons.mjs (npm run icons)
+public/                 favicon.svg, icons/ (pixel-art pot app icons), avatars/ (20 pixel-art
+                        profile pictures)
+scripts/                generate-icons.mjs (npm run icons: app icons + favicon),
+                        generate-avatars.py (draws public/avatars)
 supabase/
   config.jsonc          Supabase CLI config (local) + per-function settings
   migrations/           SQL migrations (the only way to change the database)
@@ -168,7 +170,8 @@ docs/                   google-drive-setup.md (user guide, Swedish)
 - **Kids' design ("Stjärnjakten"):** kid screens use the Fredoka font (bundled via
   `@fontsource/fredoka`, precached), `kid-*` colours and the `kid-sticker` / `kid-press`
   utilities from `src/index.css`, and components in `src/components/kid/` (StarJar,
-  StarIcon, KidCelebration). Points are called "stjärnor" for kids. The celebration shows
+  StarIcon, KidCelebration). Every kid screen calls `useKidBackground()` so the status bar,
+  home indicator and overscroll areas match it. Points are called "stjärnor" for kids. The celebration shows
   once per child and week (localStorage `fammis.celebrated.<member>.<week>`).
 - **Avatars:** `members.avatar` holds a pixel-art key (`src/data/avatars.ts`, same list as
   the column's check constraint); `MemberAvatar` falls back to `avatar_emoji`, then the
@@ -191,7 +194,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
 | `npm run build` | Type check + production build to `dist/` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | TypeScript only |
-| `npm run icons` | Regenerate placeholder icons |
+| `npm run icons` | Regenerate the app icons and favicon (pixel-art pot) |
 | `npm run test:db` | RLS tests on an in-memory Postgres (PGlite) |
 | `npx supabase ...` | Supabase CLI (installed as a dev dependency) |
 

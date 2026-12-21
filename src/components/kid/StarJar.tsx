@@ -6,12 +6,10 @@ export default function StarJar({
   approved,
   pending,
   goal,
-  width = 190,
 }: {
   approved: number
   pending: number
   goal: number
-  width?: number
 }) {
   const inner = 186
   const bottom = 244
@@ -22,7 +20,7 @@ export default function StarJar({
   const clipId = 'jar-clip'
 
   return (
-    <svg width={width} height={(width * 260) / 180} viewBox="0 0 180 260" role="img" aria-label={`Stjärnburken: ${approved} av ${goal} stjärnor`}>
+    <svg className="block h-auto w-full" viewBox="0 0 180 260" role="img" aria-label={`Stjärnburken: ${approved} av ${goal} stjärnor`}>
       <defs>
         <clipPath id={clipId}>
           <rect x="22" y="58" width="136" height="186" rx="34" />

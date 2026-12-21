@@ -5,11 +5,13 @@ import { AVATAR_COLORS, AVATARS, avatarName, avatarUrl } from '../../data/avatar
 import { useSetMyAvatar } from '../../data/members.ts'
 import type { Member } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { KID_CREAM, useKidBackground } from '../../components/kid/useKidBackground.ts'
 
 // "Välj din bild": the child picks one of the pixel-art pictures and a colour.
 // It is saved on the child's member row, so the parents see it too.
 export default function KidAvatarPicker({ me, onDone }: { me: Member; onDone: () => void }) {
   const save = useSetMyAvatar()
+  useKidBackground(KID_CREAM)
   const [avatar, setAvatar] = useState<string>(me.avatar ?? 'fox')
   const [color, setColor] = useState<string>(me.color ?? AVATAR_COLORS[0].hex)
 

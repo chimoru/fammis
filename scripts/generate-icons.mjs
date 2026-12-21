@@ -1,34 +1,69 @@
-// Generates placeholder PWA icons (a white house on a teal background)
-// as PNG files in public/icons. No dependencies: pixels are drawn by hand
-// and encoded with Node's built-in zlib. Run with: npm run icons
+// Generates the PWA icons (a pixel-art steaming pot, 16x16 pixels) as PNG
+// files in public/icons, plus public/favicon.svg. No dependencies: pixels are
+// drawn by hand and encoded with Node's built-in zlib. Run with: npm run icons
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
-const TEAL = [0x0f, 0x76, 0x6e]
-const WHITE = [0xff, 0xff, 0xff]
+const BACKGROUND = '#FF8A3D'
+const PALETTE = {
+  K: '#1F2A44', // outline
+  w: '#FFFFFF', // steam
+  r: '#E0457B', // lid
+  s: '#9AA3BA', // pot shadow
+  S: '#D9DEEA', // pot
+}
+const SPRITE = [
+  '................',
+  '....w..w..w.....',
+  '.....w..w..w....',
+  '....w..w..w.....',
+  '......KKKK......',
+  '....KKKKKKKK....',
+  '...KrrrrrrrrK...',
+  '.KKKKKKKKKKKKKK.',
+  'KsKSSSSSSSSSSKsK',
+  'KKKSSSSSSSSSSKKK',
+  '..KSSSSSSSSSSK..',
+  '..KsSSSSSSSSsK..',
+  '..KssSSSSSSssK..',
+  '..KssssssssssK..',
+  '...KKKKKKKKKK...',
+  '................',
+]
 
-// Returns true if the point (x, y), in 0..1 coordinates, is part of the house.
-function isHouse(x, y) {
-  const roof = y >= 0.2 && y <= 0.48 && Math.abs(x - 0.5) <= (y - 0.2) * (0.33 / 0.28)
-  const body = x >= 0.27 && x <= 0.73 && y >= 0.48 && y <= 0.8
-  const door = x >= 0.44 && x <= 0.56 && y >= 0.6 && y <= 0.8
-  return (roof || body) && !door
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+// The sprite drawn on a grid of `cells` x `cells` (16 = edge to edge; more
+// cells = more background around it, e.g. the safe zone of a maskable icon).
+function colorAt(px, py, size, cells) {
+  const offset = (cells - 16) / 2
+  const x = Math.floor((px / size) * cells - offset)
+  const y = Math.floor((py / size) * cells - offset)
+  const ch = SPRITE[y]?.[x]
+  return ch && ch !== '.' ? PALETTE[ch] : BACKGROUND
 }
 
-// scale < 1 shrinks the house towards the centre (safe zone for maskable icons).
-function drawIcon(size, scale = 1) {
+function drawIcon(size, cells) {
   const rows = []
   for (let py = 0; py < size; py++) {
     const row = Buffer.alloc(1 + size * 3) // first byte = PNG filter type 0
-    for (let px = 0; px < size; px++) {
-      const x = ((px + 0.5) / size - 0.5) / scale + 0.5
-      const y = ((py + 0.5) / size - 0.5) / scale + 0.5
-      const [r, g, b] = isHouse(x, y) ? WHITE : TEAL
-      row.set([r, g, b], 1 + px * 3)
-    }
+    for (let px = 0; px < size; px++) row.set(rgb(colorAt(px, py, size, cells)), 1 + px * 3)
     rows.push(row)
   }
   return encodePng(size, size, Buffer.concat(rows))
+}
+
+function faviconSvg() {
+  const rects = SPRITE.flatMap((line, y) =>
+    [...line].flatMap((ch, x) => (ch === '.' ? [] : [`<rect x="${x + 1}" y="${y + 1}" width="1" height="1" fill="${PALETTE[ch]}"/>`])),
+  )
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" shape-rendering="crispEdges">',
+    `<rect width="18" height="18" rx="4" fill="${BACKGROUND}"/>`,
+    ...rects,
+    '</svg>',
+    '',
+  ].join('\n')
 }
 
 function encodePng(width, height, raw) {
@@ -66,12 +101,14 @@ function crc32(buf) {
 const outDir = new URL('../public/icons/', import.meta.url)
 mkdirSync(outDir, { recursive: true })
 const icons = {
-  'icon-192.png': drawIcon(192),
-  'icon-512.png': drawIcon(512),
-  'icon-512-maskable.png': drawIcon(512, 0.7),
-  'apple-touch-icon.png': drawIcon(180),
+  'icon-192.png': drawIcon(192, 18),
+  'icon-512.png': drawIcon(512, 18),
+  'icon-512-maskable.png': drawIcon(512, 24),
+  'apple-touch-icon.png': drawIcon(180, 18),
 }
 for (const [name, png] of Object.entries(icons)) {
   writeFileSync(new URL(name, outDir), png)
   console.log(`Wrote public/icons/${name}`)
 }
+writeFileSync(new URL('../public/favicon.svg', import.meta.url), faviconSvg())
+console.log('Wrote public/favicon.svg')

@@ -52,6 +52,46 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
       <path d="M42 40V8q4 3 4 10 0 6-4 7z" fill="#C9D3E6" />
     </>
   ),
+  vacuum: (
+    <>
+      <path d="M23 25q-1-19-9-19-6 0-6.5 8L6 37" stroke={INK} strokeWidth={7} />
+      <path d="M23 25q-1-19-9-19-6 0-6.5 8L6 37" stroke="#C9D3E6" strokeWidth={2.4} />
+      <path d="M2.5 43v-3q0-4 4-4h3q4 0 4 4v3z" fill="#FFC53D" />
+      <path d="M18 40V32q0-11 12-11 15 0 15 14v5z" fill="#FF6B6B" />
+      <Face x={32} y={30} />
+      <circle cx="24.5" cy="40" r="4.5" fill="#FFFFFF" />
+      <circle cx="39" cy="40" r="4.5" fill="#FFFFFF" />
+    </>
+  ),
+  dishes: (
+    <>
+      <circle cx="21" cy="26" r="17.5" fill="#FFFFFF" />
+      <circle cx="21" cy="26" r="12.5" fill="#CDEBFF" stroke="none" />
+      <Face x={18} y={22} />
+      <g transform="rotate(-18 34 35)">
+        <rect x="22" y="29" width="23" height="13" rx="3.5" fill="#FFC53D" />
+        <path d="M22 36h23v2.5q0 3.5-3.5 3.5h-16q-3.5 0-3.5-3.5z" fill="#3DBE6E" />
+      </g>
+      <g fill="#FFFFFF" strokeWidth={2}>
+        <circle cx="39" cy="9" r="5" />
+        <circle cx="43" cy="20" r="2.8" />
+        <circle cx="25" cy="33" r="3.6" />
+        <circle cx="31" cy="29.5" r="4.4" />
+        <circle cx="38" cy="27.5" r="3.4" />
+      </g>
+    </>
+  ),
+  openBook: (
+    <>
+      <path d="M3 13h42v29H28q-4 3-8 0H3z" fill="#FF6B6B" />
+      <path d="M24 12Q17 6 7 8v28q10-1.5 17 3z" fill="#FFFFFF" />
+      <path d="M24 12q7-6 17-4v28q-10-1.5-17 3z" fill="#FFFFFF" />
+      <path d="M11.5 14q4-.3 8 1.8M36.5 14q-4-.3-8 1.8" stroke="#8A93A8" strokeWidth={2} />
+      <path d="M15.5 22h.01M32.5 22h.01" strokeWidth={4} />
+      <path d="M12 27h.01M36 27h.01" stroke="#FF8FB1" strokeWidth={4} />
+      <path d="M20 27q4 4.5 8 0" strokeWidth={2.2} />
+    </>
+  ),
   laundry: (
     <>
       <path d="M8 22l3-11 8-5q4 4 9 0l7 5 1 11z" fill="#FF6B6B" />
@@ -62,16 +102,6 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
       <path d="M14 39v.5M19 39v.5M24 39v.5" />
       <path d="M29 14h9v15.5q0 7-6.5 7-4 0-4-3.5 0-2 1.5-3.5z" fill="#FFC53D" />
       <path d="M29 19h9" />
-    </>
-  ),
-  dog: (
-    <>
-      <path d="M24 7c10 0 15 6 15 17 0 12-6 18-15 18S9 36 9 24C9 13 14 7 24 7z" fill="#F0B878" />
-      <path d="M13 9C6 8 3 15 3.5 23c.3 5 2 8 4.5 8 4 0 5-6 5.5-11 .4-4 2.5-7 2.5-9 0-1-1.5-1.8-3-2zM35 9c7-1 10 6 9.5 14-.3 5-2 8-4.5 8-4 0-5-6-5.5-11-.4-4-2.5-7-2.5-9 0-1 1.5-1.8 3-2z" fill="#A85A1C" />
-      <path d="M20.5 33v3.5a3.5 3.5 0 0 0 7 0V33z" fill="#FF6B8F" strokeWidth={2} />
-      <path d="M24 28v3q-1 3-5 2.5M24 31q1 3 5 2.5" strokeWidth={2} />
-      <path d="M20.5 25.5h7L24 29z" fill={INK} />
-      <path d="M18.5 20h.01M29.5 20h.01" strokeWidth={4.4} />
     </>
   ),
   plant: (
@@ -140,35 +170,6 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
       <path d="M17 6L5 12.5 3.5 23l8 1.5V41q0 2 2 2h21q2 0 2-2V24.5l8-1.5L43 12.5 31 6q-7 6-14 0z" fill="#FF6B6B" />
       <path d="M17 6q7 12 14 0-7 6-14 0z" fill="#FFFFFF" />
       <path d="M24 19l2.6 5.2 5.8.8-4.2 4 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.2-4 5.8-.8z" fill="#FFC53D" strokeWidth={2} />
-    </>
-  ),
-  teddy: (
-    <>
-      <circle cx="12.5" cy="9.5" r="5.5" fill="#C9833F" />
-      <circle cx="35.5" cy="9.5" r="5.5" fill="#C9833F" />
-      <ellipse cx="24" cy="36" rx="12" ry="9.5" fill="#C9833F" />
-      <ellipse cx="24" cy="37" rx="6.5" ry="5.5" fill="#F3CFA0" stroke="none" />
-      <circle cx="9.5" cy="32" r="4.5" fill="#C9833F" />
-      <circle cx="38.5" cy="32" r="4.5" fill="#C9833F" />
-      <circle cx="12.5" cy="42" r="4.5" fill="#F3CFA0" />
-      <circle cx="35.5" cy="42" r="4.5" fill="#F3CFA0" />
-      <ellipse cx="24" cy="17.5" rx="14.5" ry="12.5" fill="#C9833F" />
-      <ellipse cx="24" cy="22" rx="6.5" ry="5" fill="#F3CFA0" stroke="none" />
-      <path d="M17.5 15.5h.01M30.5 15.5h.01" strokeWidth={4} />
-      <path d="M22.8 19.8h2.4" strokeWidth={3.2} />
-      <path d="M21.5 23q2.5 2.5 5 0" strokeWidth={2} />
-    </>
-  ),
-  bike: (
-    <>
-      <circle cx="11.5" cy="32" r="8.8" fill="#FFFFFF" />
-      <circle cx="36.5" cy="32" r="8.8" fill="#FFFFFF" />
-      <path d="M11.5 32L18 18h14L23 32zM18 18l5 14M36.5 32L31 11" strokeWidth={6.5} />
-      <path d="M11.5 32L18 18h14L23 32zM18 18l5 14M36.5 32L31 11" stroke="#FF6B6B" strokeWidth={2.6} />
-      <path d="M31 11h6q3.5 0 3.5 3.5" />
-      <path d="M18 18l-1.5-5" />
-      <path d="M11.5 12.5h10" strokeWidth={5} />
-      <circle cx="23" cy="32" r="3" fill="#FFC53D" />
     </>
   ),
   piano: (

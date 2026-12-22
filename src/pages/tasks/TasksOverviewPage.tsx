@@ -2,16 +2,17 @@ import { addDays, addWeeks } from 'date-fns'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import AllowanceMeter from '../../components/AllowanceMeter.tsx'
+import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import ParentTaskRow from '../../components/ParentTaskRow.tsx'
-import { Card, ErrorText } from '../../components/ui.tsx'
+import { Button, Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useCloseWeek, useMarkPaid } from '../../data/allowance.ts'
 import { useMembers } from '../../data/members.ts'
 import { usePendingInstances, useWeeklyPoints } from '../../data/tasks.ts'
 import type { AllowanceSettings, Member, TaskInstanceWithTask } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
-import { fromDateKey, mondayOf, toDateKey, weekNumber, weekRangeLabel } from '../../lib/week.ts'
+import { fromDateKey, mondayOf, toDateKey, weekNumber } from '../../lib/week.ts'
 
 const RESULT_WEEKS_BACK = 8
 
@@ -37,21 +38,21 @@ export default function TasksOverviewPage() {
   return (
     <>
       <PageHeader title="Uppgifter">
-        <Link to="/uppgifter/hantera" className="rounded-xl px-3 py-2 text-sm text-teal-700 ring-1 ring-teal-700">
+        <Link to="/uppgifter/hantera" className="flex min-h-11 items-center rounded-2xl bg-white px-4 font-semibold text-ink shadow-card">
           Hantera
         </Link>
       </PageHeader>
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3">
         <section>
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+          <SectionTitle>
             Att granska {pending.length > 0 && `(${pending.length})`}
-          </h2>
+          </SectionTitle>
           <ErrorText>{pendingError && errorMessage(pendingError)}</ErrorText>
-          <Card className="divide-y divide-slate-100 p-0">
-            {pendingLoading && <p className="px-4 py-3 text-slate-500">Laddar …</p>}
+          <Card className="divide-y divide-line">
+            {pendingLoading && <p className="px-4 py-3 text-muted">Laddar …</p>}
             {!pendingLoading && pending.length === 0 && (
-              <p className="px-4 py-3 text-slate-500">Inget att granska just nu. 👍</p>
+              <p className="px-4 py-3 text-muted">Inget att granska just nu.</p>
             )}
             {pending.map((instance) => (
               <ParentTaskRow
@@ -75,13 +76,13 @@ export default function TasksOverviewPage() {
         />
 
         <section>
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+          <SectionTitle>
             Vecka {weekNumber(fromDateKey(thisMonday))}
-          </h2>
+          </SectionTitle>
           {children.length === 0 && (
-            <Card className="text-slate-600">
+            <Card className="text-muted p-4">
               Lägg till barnen under{' '}
-              <Link to="/installningar/familj" className="text-teal-700 underline">
+              <Link to="/installningar/familj" className="font-semibold text-sage">
                 Inställningar → Familj
               </Link>
               .
@@ -89,17 +90,16 @@ export default function TasksOverviewPage() {
           )}
           <div className="flex flex-col gap-2">
             {children.map((child) => (
-              <Link key={child.id} to={`/uppgifter/barn/${child.id}`} className="block rounded-2xl bg-white p-4 shadow-sm">
-                <div className="mb-2 flex items-center gap-3">
+              <Link key={child.id} to={`/uppgifter/barn/${child.id}`} className="block rounded-2xl bg-white p-4 shadow-card">
+                <div className="mb-3 flex items-center gap-3">
                   <MemberAvatar member={child} />
-                  <span className="flex-1 font-medium text-slate-900">{child.display_name}</span>
-                  <span className="text-sm text-teal-700">Veckan ›</span>
+                  <span className="flex-1 text-[17px] font-semibold text-ink">{child.display_name}</span>
+                  <Icon name="chevronRight" size={20} className="text-muted" />
                 </div>
                 <AllowanceMeter
                   points={pointsFor(child.id, thisMonday)}
                   pendingPoints={pendingPointsFor(child.id, thisMonday)}
                   settings={settings?.get(child.id)}
-                  compact
                 />
               </Link>
             ))}
@@ -173,63 +173,67 @@ function WeekResults({
 
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">Veckans resultat</h2>
+      <SectionTitle>Veckans resultat</SectionTitle>
       <ErrorText>{(closeWeek.error || markPaid.error) && errorMessage(closeWeek.error ?? markPaid.error)}</ErrorText>
       <div className="flex flex-col gap-2">
         {items.map((item) => {
           const monday = fromDateKey(item.weekStart)
-          const label = `Vecka ${weekNumber(monday)} (${weekRangeLabel(monday)})`
+          const label = `Vecka ${weekNumber(monday)}`
           if (item.kind === 'close') {
             const points = pointsFor(item.child.id, item.weekStart)
             const reached = points >= item.settings.points_goal
             const waiting = pending.some((i) => i.member_id === item.child.id && toDateKey(mondayOf(fromDateKey(i.due_date))) === item.weekStart)
             return (
-              <Card key={`close-${item.child.id}-${item.weekStart}`} className="flex flex-col gap-2 border-l-4 border-amber-400">
-                <div className="flex items-center gap-3">
-                  <MemberAvatar member={item.child} />
-                  <span className="flex-1">
-                    <span className="block font-medium text-slate-900">{item.child.display_name}</span>
-                    <span className="block text-sm text-slate-500">{label}</span>
+              <Card key={`close-${item.child.id}-${item.weekStart}`} className="flex flex-col gap-3 p-4">
+                <div className="flex items-center gap-3.5">
+                  <MemberAvatar member={item.child} size={48} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">
+                      {item.child.display_name} {reached ? 'nådde målet!' : 'nådde inte målet'}
+                    </span>
+                    <span className="block text-[15px] text-muted">
+                      {label}, {points} av {item.settings.points_goal} poäng
+                    </span>
                   </span>
+                  <AmountBadge amount={reached ? item.settings.weekly_amount : 0} />
                 </div>
-                <p className="text-slate-800">
-                  {points} av {item.settings.points_goal} poäng ·{' '}
-                  <strong>{reached ? `Nådde målet: ${formatKr(item.settings.weekly_amount)}` : 'Nådde inte målet: 0 kr'}</strong>
-                </p>
-                {waiting && <p className="text-sm text-amber-800">⚠️ Det finns uppgifter från veckan som väntar på granskning.</p>}
-                <button
-                  type="button"
-                  onClick={() => handleClose(item.child, item.weekStart)}
-                  disabled={closeWeek.isPending}
-                  className="min-h-11 rounded-xl bg-teal-700 font-medium text-white disabled:opacity-50"
-                >
+                {waiting && <p className="text-sm text-sun-ink">Det finns uppgifter från veckan som väntar på granskning.</p>}
+                <Button type="button" variant="soft" onClick={() => handleClose(item.child, item.weekStart)} disabled={closeWeek.isPending}>
                   Stäng veckan
-                </button>
+                </Button>
               </Card>
             )
           }
           return (
-            <Card key={`pay-${item.child.id}-${item.weekStart}`} className="flex flex-col gap-2 border-l-4 border-teal-600">
-              <div className="flex items-center gap-3">
-                <MemberAvatar member={item.child} />
-                <span className="flex-1">
-                  <span className="block font-medium text-slate-900">{item.child.display_name}</span>
-                  <span className="block text-sm text-slate-500">{label} · stängd</span>
+            <Card key={`pay-${item.child.id}-${item.weekStart}`} className="flex flex-col gap-3 p-4">
+              <div className="flex items-center gap-3.5">
+                <MemberAvatar member={item.child} size={48} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{item.child.display_name} ska få veckopeng</span>
+                  <span className="block text-[15px] text-muted">{label}, stängd</span>
                 </span>
-                <span className="font-semibold text-slate-900">{formatKr(item.week.amount)}</span>
+                <AmountBadge amount={item.week.amount} />
               </div>
-              <button
+              <Button
                 type="button"
+                variant="soft"
                 onClick={() => markPaid.mutate({ memberId: item.child.id, weekStart: item.weekStart })}
                 disabled={markPaid.isPending}
-                className="min-h-11 rounded-xl bg-white font-medium text-teal-800 ring-1 ring-teal-700 disabled:opacity-50"
               >
                 Markera som utbetald
-              </button>
+              </Button>
             </Card>
           )
         })}
       </div>
     </section>
+  )
+}
+
+function AmountBadge({ amount }: { amount: number }) {
+  return (
+    <span className={`shrink-0 rounded-xl px-3 py-1.5 font-bold ${amount > 0 ? 'bg-sun-soft text-sun-ink' : 'bg-sand text-muted'}`}>
+      {formatKr(amount)}
+    </span>
   )
 }

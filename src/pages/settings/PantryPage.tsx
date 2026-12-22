@@ -36,17 +36,16 @@ export default function PantryPage() {
   return (
     <>
       <PageHeader title="Basvaror" backTo="/installningar" />
-      <p className="mb-4 text-sm text-slate-600">
-        Basvaror är sådant ni brukar ha hemma. De hamnar längst ner på inköpslistan under "Basvaror – har du
-        hemma?".
+      <p className="mb-4 text-sm text-muted">
+        Basvaror är sådant ni brukar ha hemma. De hamnar längst ner på inköpslistan under "Basvaror".
       </p>
-      {isLoading && <p className="text-slate-500">Laddar …</p>}
+      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
 
       <div className="flex flex-col gap-4">
         {suggestions.length > 0 && (
           <Card>
-            <h2 className="mb-2 font-semibold text-slate-900">Förslag</h2>
+            <h2 className="mb-3 text-lg font-bold tracking-tight">Förslag</h2>
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) => (
                 <button
@@ -54,7 +53,7 @@ export default function PantryPage() {
                   type="button"
                   onClick={() => add(s)}
                   disabled={addStaple.isPending}
-                  className="rounded-full bg-white px-3 py-1 text-sm text-teal-800 ring-1 ring-teal-700"
+                  className="min-h-11 rounded-full bg-sage-soft px-4 text-[15px] font-medium text-sage"
                 >
                   + {s}
                 </button>
@@ -71,7 +70,7 @@ export default function PantryPage() {
               value={name}
               maxLength={100}
               onChange={(e) => setName(e.target.value)}
-              className="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-600"
+              className="field w-0 flex-1"
             />
             <Button type="submit" disabled={!name.trim() || addStaple.isPending}>
               Lägg till
@@ -81,15 +80,15 @@ export default function PantryPage() {
         </Card>
 
         {staples && staples.length > 0 && (
-          <Card className="divide-y divide-slate-100 p-0">
+          <Card className="divide-y divide-line">
             {staples.map((staple) => (
-              <div key={staple.id} className="flex items-center justify-between px-4 py-2">
-                <span className="text-slate-900">{staple.name}</span>
+              <div key={staple.id} className="flex items-center justify-between py-1 pr-2 pl-4">
+                <span className="text-ink">{staple.name}</span>
                 <button
                   type="button"
                   onClick={() => deleteStaple.mutate(staple.id)}
                   disabled={deleteStaple.isPending}
-                  className="px-2 py-1 text-sm text-red-700"
+                  className="min-h-11 px-2 text-[15px] font-semibold text-danger"
                 >
                   Ta bort
                 </button>

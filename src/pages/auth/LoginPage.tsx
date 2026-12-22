@@ -52,17 +52,19 @@ export default function LoginPage() {
           {busy ? 'Loggar in …' : 'Logga in'}
         </Button>
       </form>
-      <Link to="/glomt-losenord" className="text-center text-sm text-teal-700 underline">
-        Glömt lösenordet?
-      </Link>
-      <Link to="/installera" className="text-center text-sm text-slate-500 underline">
-        📲 Lägg Fammis på hemskärmen
-      </Link>
-      {kidDevice && (
-        <button type="button" onClick={() => setAdultLogin(false)} className="text-center text-sm text-slate-500 underline">
-          ‹ Tillbaka till barnens läge
-        </button>
-      )}
+      <div className="flex flex-col">
+        <Link to="/glomt-losenord" className="flex min-h-11 items-center justify-center font-semibold text-sage">
+          Glömt lösenordet?
+        </Link>
+        <Link to="/installera" className="flex min-h-11 items-center justify-center text-[15px] font-medium text-muted">
+          Lägg Fammis på hemskärmen
+        </Link>
+        {kidDevice && (
+          <button type="button" onClick={() => setAdultLogin(false)} className="flex min-h-11 items-center justify-center text-[15px] font-medium text-muted">
+            Tillbaka till barnens läge
+          </button>
+        )}
+      </div>
     </AuthScreen>
   )
 }

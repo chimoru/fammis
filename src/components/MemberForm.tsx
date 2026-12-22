@@ -44,14 +44,14 @@ export default function MemberForm({
       </div>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-slate-700">Bild</legend>
+        <legend className="mb-1 text-sm font-medium text-ink">Bild</legend>
         <div className="grid grid-cols-7 gap-1 sm:grid-cols-11">
           <button
             type="button"
             onClick={() => choose(null)}
             aria-pressed={!avatar && !emoji}
             aria-label="Ingen bild, visa första bokstaven"
-            className={`flex aspect-square items-center justify-center rounded-lg text-sm ${!avatar && !emoji ? 'bg-teal-100 ring-2 ring-teal-600' : 'bg-slate-100'}`}
+            className={`flex aspect-square items-center justify-center rounded-xl text-sm ${!avatar && !emoji ? 'bg-sage-soft ring-2 ring-sage' : 'bg-paper'}`}
           >
             Aa
           </button>
@@ -63,7 +63,7 @@ export default function MemberForm({
               aria-pressed={avatar === a.key}
               aria-label={a.name}
               title={a.name}
-              className={`flex aspect-square items-center justify-center rounded-lg ${avatar === a.key ? 'bg-teal-100 ring-2 ring-teal-600' : 'bg-slate-100'}`}
+              className={`flex aspect-square items-center justify-center rounded-xl ${avatar === a.key ? 'bg-sage-soft ring-2 ring-sage' : 'bg-paper'}`}
             >
               <img src={avatarUrl(a.key)} alt="" className="h-4/5 w-4/5 [image-rendering:pixelated]" />
             </button>
@@ -72,7 +72,7 @@ export default function MemberForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-slate-700">Färg</legend>
+        <legend className="mb-1 text-sm font-medium text-ink">Färg</legend>
         <div className="flex flex-wrap gap-2">
           {AVATAR_COLORS.map((c) => (
             <button
@@ -81,7 +81,7 @@ export default function MemberForm({
               onClick={() => setColor(c.hex)}
               aria-label={`Färg ${c.name}`}
               aria-pressed={color === c.hex}
-              className={`h-9 w-9 rounded-full ${color === c.hex ? 'ring-2 ring-slate-900 ring-offset-2' : ''}`}
+              className={`h-10 w-10 rounded-full ${color === c.hex ? 'ring-2 ring-ink ring-offset-2' : ''}`}
               style={{ backgroundColor: c.hex }}
             />
           ))}

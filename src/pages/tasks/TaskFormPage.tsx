@@ -14,7 +14,7 @@ const EMOJIS = ['⭐', '🛏️', '🧹', '🍽️', '🧺', '🐶', '🪴', '�
 export default function TaskFormPage() {
   const { taskId } = useParams()
   const { data: tasks, isLoading } = useTasks()
-  if (taskId && isLoading) return <p className="text-slate-500">Laddar …</p>
+  if (taskId && isLoading) return <p className="text-muted">Laddar …</p>
   const task = taskId ? tasks?.find((t) => t.id === taskId) : undefined
   if (taskId && !task) return <ErrorText>Uppgiften finns inte.</ErrorText>
   return <TaskForm key={taskId ?? 'new'} task={task} />
@@ -88,7 +88,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
       type="button"
       onClick={() => setRecurrence(value)}
       aria-pressed={recurrence === value}
-      className={`flex-1 rounded-xl px-2 py-2 text-sm font-medium ${recurrence === value ? 'bg-teal-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300'}`}
+      className={`flex-1 min-h-11 rounded-xl px-2 py-2 text-[15px] ${recurrence === value ? 'bg-white font-semibold text-sage shadow-card' : 'font-medium text-muted'}`}
     >
       {label}
     </button>
@@ -99,13 +99,13 @@ function TaskForm({ task }: { task: Task | undefined }) {
       <PageHeader title={task ? 'Ändra uppgift' : 'Ny uppgift'} backTo="/uppgifter/hantera" />
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <ErrorText>{validationError}</ErrorText>
-        <Card className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <Card className="flex flex-col gap-3 p-4">
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             Barn
             <select
               value={memberId}
               onChange={(e) => setMemberId(e.target.value)}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-2 text-base"
+              className="field w-full"
             >
               <option value="">Välj barn</option>
               {children.map((c) => (
@@ -119,7 +119,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
           <TextField label="Uppgift" placeholder="Till exempel Bädda sängen" required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
           <TextField label="Poäng" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/\D/g, ''))} />
           <fieldset>
-            <legend className="mb-1 text-sm font-medium text-slate-700">Bild</legend>
+            <legend className="mb-1 text-sm font-medium text-ink">Bild</legend>
             <div className="flex flex-wrap gap-1">
               {EMOJIS.map((e) => (
                 <button
@@ -127,7 +127,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
                   type="button"
                   onClick={() => setEmoji(e)}
                   aria-pressed={emoji === e}
-                  className={`h-10 w-10 rounded-lg text-xl ${emoji === e ? 'bg-teal-100 ring-2 ring-teal-600' : 'bg-slate-100'}`}
+                  className={`h-11 w-11 rounded-xl text-xl ${emoji === e ? 'bg-sage-soft ring-2 ring-sage' : 'bg-paper'}`}
                 >
                   {e}
                 </button>
@@ -136,9 +136,9 @@ function TaskForm({ task }: { task: Task | undefined }) {
           </fieldset>
         </Card>
 
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold text-slate-900">Hur ofta?</h2>
-          <div className="flex gap-2">
+        <Card className="flex flex-col gap-3 p-4">
+          <h2 className="text-lg font-bold tracking-tight">Hur ofta?</h2>
+          <div className="flex gap-1 rounded-2xl bg-paper p-1">
             {recurrenceOption('daily', 'Dagligen')}
             {recurrenceOption('weekly', 'Varje vecka')}
             {recurrenceOption('once', 'En gång')}
@@ -154,7 +154,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
                     type="button"
                     onClick={() => toggleDay(day)}
                     aria-pressed={on}
-                    className={`h-11 flex-1 rounded-xl text-sm font-medium ${on ? 'bg-teal-700 text-white' : 'bg-white text-slate-500 ring-1 ring-slate-300'}`}
+                    className={`h-11 flex-1 rounded-xl text-sm font-semibold ${on ? 'bg-sage text-white' : 'bg-paper text-muted'}`}
                   >
                     {name}
                   </button>
@@ -163,7 +163,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
             </div>
           )}
           {recurrence === 'weekly' && (
-            <p className="text-sm text-slate-600">Visas under "Veckans uppdrag" och ska vara klar senast söndag.</p>
+            <p className="text-sm text-muted">Visas under "Veckans uppdrag" och ska vara klar senast söndag.</p>
           )}
           {recurrence === 'once' && (
             <TextField label="Datum" type="date" value={onceDate} onChange={(e) => setOnceDate(e.target.value)} />
@@ -175,7 +175,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
           {saveTask.isPending ? 'Sparar …' : 'Spara'}
         </Button>
         {task && (
-          <Button type="button" variant="danger" onClick={archive} disabled={setActive.isPending}>
+          <Button type="button" variant="secondary" onClick={archive} disabled={setActive.isPending}>
             Arkivera uppgiften
           </Button>
         )}
@@ -184,7 +184,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
             type="button"
             onClick={remove}
             disabled={deleteTask.isPending}
-            className="min-h-11 text-sm font-medium text-red-700 underline disabled:opacity-60"
+            className="min-h-11 font-semibold text-danger disabled:opacity-60"
           >
             {deleteTask.isPending ? 'Tar bort …' : 'Ta bort helt, även poängen'}
           </button>

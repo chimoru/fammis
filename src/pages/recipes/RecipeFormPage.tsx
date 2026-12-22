@@ -1,8 +1,9 @@
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import Icon from '../../components/Icon.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import RecipeImage from '../../components/RecipeImage.tsx'
-import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
+import { Button, Card, ErrorText, Notice, TextField } from '../../components/ui.tsx'
 import { useMe } from '../../data/members.ts'
 import { useRecipe, useRecipeImageUrls, useSaveRecipe, type ImageChange } from '../../data/recipes.ts'
 import type { IngredientInput, RecipeStatus, RecipeWithDetails } from '../../data/types.ts'
@@ -62,7 +63,7 @@ export default function RecipeFormPage() {
   const { id } = useParams()
   const { data: recipe, isLoading, error } = useRecipe(id)
 
-  if (id && isLoading) return <p className="text-slate-500">Laddar …</p>
+  if (id && isLoading) return <p className="text-muted">Laddar …</p>
   if (error) return <ErrorText>{errorMessage(error)}</ErrorText>
   if (id && !recipe) return <ErrorText>Receptet finns inte.</ErrorText>
 
@@ -111,9 +112,9 @@ function RecipeForm({ recipe }: { recipe: RecipeWithDetails | null }) {
         backTo={recipe ? `/recept/${recipe.id}` : '/recept'}
       />
       {isDraft && (
-        <Card className="mb-4 border-l-4 border-amber-400 text-slate-700">
+        <Notice className="mb-4">
           Kontrollera receptet och tryck på <strong>Publicera</strong> när det ser rätt ut.
-        </Card>
+        </Notice>
       )}
       <ErrorText>{validationError}</ErrorText>
 
@@ -195,13 +196,13 @@ function ImageAndForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-3">
-        <h2 className="font-semibold text-slate-900">Bild</h2>
-        <RecipeImage url={shownUrl} title={form.title} className="mx-auto w-40 rounded-xl" />
-        {processing && <p className="text-center text-sm text-slate-500">Förbereder bilden …</p>}
+      <Card className="flex flex-col gap-3 p-4">
+        <h2 className="text-lg font-bold tracking-tight">Bild</h2>
+        <RecipeImage url={shownUrl} title={form.title} className="mx-auto w-40 rounded-2xl" />
+        {processing && <p className="text-center text-sm text-muted">Förbereder bilden …</p>}
         <ErrorText>{imageError}</ErrorText>
         <div className="flex gap-2">
-          <label className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 font-medium text-slate-800 ring-1 ring-slate-300">
+          <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-2xl bg-sand px-3 font-semibold focus-within:ring-2 focus-within:ring-sage">
             {hasImage ? 'Byt bild' : 'Välj bild'}
             <input
               type="file"
@@ -219,10 +220,10 @@ function ImageAndForm({
             </Button>
           )}
         </div>
-        <p className="text-xs text-slate-500">Bilden beskärs till stående format (4:5) och förminskas automatiskt.</p>
+        <p className="text-xs text-muted">Bilden beskärs till stående format (4:5) och förminskas automatiskt.</p>
       </Card>
 
-      <Card className="flex flex-col gap-3">
+      <Card className="flex flex-col gap-3 p-4">
         <TextField label="Titel" required maxLength={200} value={form.title} onChange={(e) => update('title', e.target.value)} />
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Portioner" inputMode="numeric" value={form.servings} onChange={(e) => update('servings', e.target.value)} />
@@ -281,11 +282,11 @@ function IngredientsEditor({
   // No width here: each field sets its own (fixed width or flex-1). Mixing w-full with
   // w-16 made the amount field take the whole row on iPhone.
   const inputClass =
-    'min-h-10 min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-base outline-none focus:border-teal-600'
+    'field min-w-0 px-2.5!'
 
   return (
-    <Card className="flex flex-col gap-3">
-      <h2 className="font-semibold text-slate-900">Ingredienser</h2>
+    <Card className="flex flex-col gap-3 p-4">
+      <h2 className="text-lg font-bold tracking-tight">Ingredienser</h2>
       <datalist id="unit-options">
         {UNITS.map((u) => (
           <option key={u} value={u} />
@@ -301,15 +302,15 @@ function IngredientsEditor({
         const amountInvalid = Number.isNaN(parseAmount(row.amount))
         const unknownUnit = !isKnownUnit(row.unit.trim() || null)
         return (
-          <div key={row.key} className="flex flex-col gap-1 rounded-xl bg-slate-50 p-2">
-            <div className="flex gap-1">
+          <div key={row.key} className="flex flex-col gap-1.5 rounded-2xl bg-paper p-2">
+            <div className="flex gap-1.5">
               <input
                 aria-label="Mängd"
                 placeholder="Mängd"
                 inputMode="decimal"
                 value={row.amount}
                 onChange={(e) => change(row.key, 'amount', e.target.value)}
-                className={`${inputClass} w-[4.5rem] shrink-0 ${amountInvalid ? 'border-red-500' : ''}`}
+                className={`${inputClass} w-[4.5rem] shrink-0 ${amountInvalid ? 'border-danger' : ''}`}
               />
               <input
                 aria-label="Enhet"
@@ -318,7 +319,7 @@ function IngredientsEditor({
                 autoCapitalize="none"
                 value={row.unit}
                 onChange={(e) => change(row.key, 'unit', e.target.value)}
-                className={`${inputClass} w-20 shrink-0`}
+                className={`${inputClass} w-22 shrink-0`}
               />
               <input
                 aria-label="Vara"
@@ -328,7 +329,7 @@ function IngredientsEditor({
                 className={`${inputClass} w-0 flex-1`}
               />
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               <input
                 aria-label="Notering"
                 placeholder="Notering"
@@ -346,21 +347,21 @@ function IngredientsEditor({
               />
             </div>
             <div className="flex items-center gap-1 text-sm">
-              {amountInvalid && <span className="text-red-700">Mängden måste vara ett tal.</span>}
+              {amountInvalid && <span className="text-danger">Mängden måste vara ett tal.</span>}
               {unknownUnit && !amountInvalid && (
-                <span className="text-amber-700">Okänd enhet – sparas som den är.</span>
+                <span className="text-sun-ink">Okänd enhet – sparas som den är.</span>
               )}
               <span className="flex-1" />
-              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="px-2 py-1 text-slate-500 disabled:opacity-30" aria-label="Flytta upp">
-                ↑
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="flex h-11 w-11 items-center justify-center text-muted disabled:opacity-30" aria-label="Flytta upp">
+                <Icon name="chevronDown" size={20} className="rotate-180" />
               </button>
-              <button type="button" onClick={() => move(index, 1)} disabled={index === rows.length - 1} className="px-2 py-1 text-slate-500 disabled:opacity-30" aria-label="Flytta ner">
-                ↓
+              <button type="button" onClick={() => move(index, 1)} disabled={index === rows.length - 1} className="flex h-11 w-11 items-center justify-center text-muted disabled:opacity-30" aria-label="Flytta ner">
+                <Icon name="chevronDown" size={20} />
               </button>
               <button
                 type="button"
                 onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
-                className="px-2 py-1 text-red-700"
+                className="min-h-11 shrink-0 px-2 font-semibold text-danger"
               >
                 Ta bort
               </button>
@@ -368,8 +369,9 @@ function IngredientsEditor({
           </div>
         )
       })}
-      <Button type="button" variant="secondary" onClick={() => setRows((current) => [...current, emptyIngredient()])}>
-        + Lägg till ingrediens
+      <Button type="button" variant="soft" onClick={() => setRows((current) => [...current, emptyIngredient()])}>
+        <Icon name="plus" size={20} />
+        Lägg till ingrediens
       </Button>
     </Card>
   )
@@ -377,30 +379,31 @@ function IngredientsEditor({
 
 function StepsEditor({ steps, setSteps }: { steps: string[]; setSteps: (steps: string[]) => void }) {
   return (
-    <Card className="flex flex-col gap-3">
-      <h2 className="font-semibold text-slate-900">Gör så här</h2>
+    <Card className="flex flex-col gap-3 p-4">
+      <h2 className="text-lg font-bold tracking-tight">Gör så här</h2>
       {steps.map((step, index) => (
         <div key={index} className="flex gap-2">
-          <span className="pt-2 font-medium text-slate-500">{index + 1}.</span>
+          <span className="mt-2.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sage-soft text-[15px] font-bold text-sage">{index + 1}</span>
           <textarea
             aria-label={`Steg ${index + 1}`}
-            rows={2}
+            rows={3}
             value={step}
             onChange={(e) => setSteps(steps.map((s, i) => (i === index ? e.target.value : s)))}
-            className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base outline-none focus:border-teal-600"
+            className="field w-0 flex-1 py-2.5"
           />
           <button
             type="button"
             onClick={() => setSteps(steps.filter((_, i) => i !== index))}
-            className="px-1 text-red-700"
+            className="flex h-12 w-9 shrink-0 items-center justify-center text-muted"
             aria-label={`Ta bort steg ${index + 1}`}
           >
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
       ))}
-      <Button type="button" variant="secondary" onClick={() => setSteps([...steps, ''])}>
-        + Lägg till steg
+      <Button type="button" variant="soft" onClick={() => setSteps([...steps, ''])}>
+        <Icon name="plus" size={20} />
+        Lägg till steg
       </Button>
     </Card>
   )

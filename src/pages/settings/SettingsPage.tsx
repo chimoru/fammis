@@ -1,41 +1,51 @@
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext.ts'
+import Icon, { type IconName } from '../../components/Icon.tsx'
+import MemberAvatar from '../../components/MemberAvatar.tsx'
 import NotificationsCard from '../../components/NotificationsCard.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
-import { Button, Card } from '../../components/ui.tsx'
-import { useMe } from '../../data/members.ts'
+import { Button, Card, IconTile } from '../../components/ui.tsx'
+import { useMe, useMembers } from '../../data/members.ts'
 import { supabase } from '../../lib/supabase.ts'
 
 export default function SettingsPage() {
   const { session } = useAuth()
   const { data: me } = useMe()
+  const { data: members = [] } = useMembers()
 
   return (
     <>
-      <PageHeader title="Inställningar" />
-      <div className="flex flex-col gap-4">
-        <Card className="divide-y divide-slate-100 p-0">
-          <SettingsLink to="/installningar/familj" icon="👨‍👩‍👧‍👦" title="Familj" subtitle={me?.household.name} />
-          <SettingsLink
-            to="/installningar/barnens-enhet"
-            icon="📱"
-            title="Barnens enhet"
-            subtitle="Ett barns enhet eller delad enhet med PIN-kod"
-          />
-          <SettingsLink to="/installera" icon="📲" title="Installera appen" subtitle="Lägg Fammis på hemskärmen" />
-          <SettingsLink
-            to="/installningar/basvaror"
-            icon="🧂"
-            title="Basvaror"
-            subtitle="Sådant ni brukar ha hemma"
-          />
+      <PageHeader title="Inställningar" backTo="/" />
+      <div className="flex flex-col gap-3.5">
+        <Link to="/installningar/familj" className="block rounded-3xl bg-white p-4.5 shadow-card">
+          <span className="mb-4 flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-lg font-bold tracking-tight">Familj</span>
+              <span className="block text-sm text-muted">{me?.household.name}</span>
+            </span>
+            <Icon name="chevronRight" size={20} className="text-muted" />
+          </span>
+          <span className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6">
+            {members.map((member) => (
+              <span key={member.id} className="flex min-w-0 flex-col items-center gap-1.5">
+                <MemberAvatar member={member} size={56} />
+                <span className="max-w-full truncate text-[15px] font-medium">{member.display_name}</span>
+              </span>
+            ))}
+          </span>
+        </Link>
+
+        <Card className="divide-y divide-line">
+          <SettingsLink to="/installningar/barnens-enhet" icon="phone" title="Barnens enhet" subtitle="Egen enhet eller delad med PIN-kod" />
+          <SettingsLink to="/installningar/basvaror" icon="jar" title="Basvaror" subtitle="Sådant ni brukar ha hemma" />
+          <SettingsLink to="/installera" icon="download" title="Installera appen" subtitle="Lägg Fammis på hemskärmen" />
         </Card>
 
         <NotificationsCard />
 
         <Card>
-          <p className="text-sm text-slate-500">Inloggad som</p>
-          <p className="mb-3 font-medium break-all text-slate-900">{session?.user.email}</p>
+          <p className="text-sm text-muted">Inloggad som</p>
+          <p className="mb-3 font-semibold break-all text-ink">{session?.user.email}</p>
           <Button variant="secondary" className="w-full" onClick={() => supabase.auth.signOut()}>
             Logga ut
           </Button>
@@ -45,29 +55,15 @@ export default function SettingsPage() {
   )
 }
 
-function SettingsLink({
-  to,
-  icon,
-  title,
-  subtitle,
-}: {
-  to: string
-  icon: string
-  title: string
-  subtitle?: string
-}) {
+function SettingsLink({ to, icon, title, subtitle }: { to: string; icon: IconName; title: string; subtitle: string }) {
   return (
-    <Link to={to} className="flex min-h-14 items-center gap-3 px-4 py-3 text-slate-900">
-      <span className="text-2xl" aria-hidden>
-        {icon}
+    <Link to={to} className="flex items-center gap-3.5 px-4 py-3">
+      <IconTile name={icon} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{subtitle}</span>
       </span>
-      <span className="flex-1">
-        <span className="block font-medium">{title}</span>
-        {subtitle && <span className="block text-sm text-slate-500">{subtitle}</span>}
-      </span>
-      <span className="text-slate-400" aria-hidden>
-        ›
-      </span>
+      <Icon name="chevronRight" size={20} className="text-muted" />
     </Link>
   )
 }

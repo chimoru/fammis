@@ -1,3 +1,5 @@
+import Icon from './Icon.tsx'
+
 // 1–5 stars. Tapping the current value again clears the rating.
 export default function StarRating({
   value,
@@ -11,7 +13,7 @@ export default function StarRating({
   label: string
 }) {
   return (
-    <div className="flex" role="group" aria-label={label}>
+    <div className="-mr-1 flex" role="group" aria-label={label}>
       {[1, 2, 3, 4, 5].map((star) => {
         const filled = value !== null && star <= value
         return (
@@ -22,9 +24,9 @@ export default function StarRating({
             onClick={() => onChange(star === value ? null : star)}
             aria-label={`${star} av 5`}
             aria-pressed={star === value}
-            className={`h-10 w-9 text-2xl leading-none transition disabled:opacity-50 ${filled ? 'text-amber-400' : 'text-slate-300'}`}
+            className={`flex h-11 w-8 items-center justify-center transition disabled:opacity-50 ${filled ? 'text-sun' : 'text-line-strong'}`}
           >
-            ★
+            <Icon name="star" size={24} filled={filled} />
           </button>
         )
       })}

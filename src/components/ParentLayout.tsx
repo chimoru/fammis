@@ -2,14 +2,15 @@ import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { usePendingInstances } from '../data/tasks.ts'
 import { setBadge } from '../lib/push.ts'
+import Icon, { type IconName } from './Icon.tsx'
 
-const tabs = [
-  { to: '/', label: 'Hem', icon: '🏠', end: true },
-  { to: '/recept', label: 'Recept', icon: '📖' },
-  { to: '/veckoplan', label: 'Veckoplan', icon: '📅' },
-  { to: '/inkop', label: 'Inköp', icon: '🛒' },
-  { to: '/uppgifter', label: 'Uppgifter', icon: '⭐' },
-  { to: '/installningar', label: 'Inställningar', icon: '⚙️' },
+// Settings has no tab: it is opened from the profile picture on the start page.
+const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', label: 'Hem', icon: 'home', end: true },
+  { to: '/recept', label: 'Recept', icon: 'book' },
+  { to: '/veckoplan', label: 'Veckoplan', icon: 'calendar' },
+  { to: '/inkop', label: 'Inköp', icon: 'cart' },
+  { to: '/uppgifter', label: 'Uppgifter', icon: 'star' },
 ]
 
 // Layout for parents: page content plus a tab bar at the bottom.
@@ -22,35 +23,40 @@ export default function ParentLayout() {
   }, [pending, pendingCount])
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+    <div className="min-h-screen bg-paper">
+      <main className="mx-auto max-w-2xl px-5 pt-5 pb-28">
         <Outlet />
       </main>
       <nav
         aria-label="Huvudmeny"
-        className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="mx-auto grid max-w-2xl grid-cols-6">
+        <ul className="mx-auto grid max-w-2xl grid-cols-5 px-1 pt-2 pb-1.5">
           {tabs.map((tab) => (
             <li key={tab.to}>
               <NavLink
                 to={tab.to}
                 end={tab.end}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] leading-tight sm:text-xs ${
-                    isActive ? 'font-semibold text-teal-700' : 'text-slate-500'
+                  `flex min-h-13 flex-col items-center gap-1 text-xs leading-tight ${
+                    isActive ? 'font-bold text-sage' : 'font-medium text-muted'
                   }`
                 }
               >
-                <span className="text-xl" aria-hidden>
-                  {tab.icon}
-                </span>
-                <span className="relative max-w-full truncate">
-                  {tab.label}
-                  {tab.to === '/uppgifter' && pendingCount > 0 && (
-                    <span className="ml-0.5 rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{pendingCount}</span>
-                  )}
-                </span>
+                {({ isActive }) => (
+                  <>
+                    <span className={`relative flex h-8 w-14 items-center justify-center rounded-full ${isActive ? 'bg-sage-soft' : ''}`}>
+                      <Icon name={tab.icon} size={23} />
+                      {tab.to === '/uppgifter' && pendingCount > 0 && (
+                        <span className="absolute -top-1 right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1 text-xs font-bold text-ink">
+                          {pendingCount}
+                          <span className="sr-only"> att granska</span>
+                        </span>
+                      )}
+                    </span>
+                    {tab.label}
+                  </>
+                )}
               </NavLink>
             </li>
           ))}

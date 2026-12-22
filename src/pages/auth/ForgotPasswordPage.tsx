@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
         </SuccessText>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             Skriv din e-postadress så skickar vi en länk där du kan välja ett nytt lösenord.
           </p>
           <TextField
@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/" className="text-center text-sm text-teal-700 underline">
+      <Link to="/" className="flex min-h-11 items-center justify-center font-semibold text-sage">
         Tillbaka till inloggningen
       </Link>
     </AuthScreen>

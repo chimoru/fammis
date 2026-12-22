@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import type { IconName } from '../../components/Icon.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
-import { Button, Card, ErrorText, SuccessText } from '../../components/ui.tsx'
+import { Button, Card, ErrorText, IconTile, SuccessText } from '../../components/ui.tsx'
 import { useMe } from '../../data/members.ts'
 import { parseRecipeJson } from '../../data/recipeJson.ts'
 import { useSaveRecipe } from '../../data/recipes.ts'
@@ -26,14 +27,15 @@ export default function ImportPage() {
   )
 }
 
-function Section({ icon, title, text, children }: { icon: string; title: string; text: string; children: ReactNode }) {
+function Section({ icon, title, text, children }: { icon: IconName; title: string; text: string; children: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-3">
-      <div>
-        <h2 className="font-semibold text-slate-900">
-          <span aria-hidden>{icon}</span> {title}
-        </h2>
-        <p className="text-sm text-slate-600">{text}</p>
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex gap-3.5">
+        <IconTile name={icon} />
+        <div className="min-w-0 flex-1">
+          <h2 className="leading-tight font-bold">{title}</h2>
+          <p className="mt-1 text-sm text-muted">{text}</p>
+        </div>
       </div>
       {children}
     </Card>
@@ -41,7 +43,7 @@ function Section({ icon, title, text, children }: { icon: string; title: string;
 }
 
 const inputClass =
-  'min-h-11 w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-600'
+  'field w-0 flex-1'
 
 /** Saves parsed recipe data as a draft and opens it in the form. */
 function useSaveDraftAndOpen() {
@@ -83,7 +85,7 @@ function ImportFromUrl() {
   }
 
   return (
-    <Section icon="🔗" title="Klistra in länk till en receptsida" text="T.ex. från ICA eller Arla. Receptet hämtas och öppnas som utkast.">
+    <Section icon="link" title="Klistra in länk till en receptsida" text="T.ex. från ICA eller Arla. Receptet hämtas och öppnas som utkast.">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input type="url" inputMode="url" placeholder="https://…" aria-label="Länk till receptsida" value={url} onChange={(e) => setUrl(e.target.value)} className={inputClass} />
         <Button type="submit" disabled={!url.trim() || busy}>
@@ -119,7 +121,7 @@ function SaveInstagramLink() {
 
   return (
     <Section
-      icon="📸"
+      icon="camera"
       title="Klistra in länk till Instagram-recept"
       text="Länken sparas i new-instagram-links.txt på Drive. AI-assistenten gör sedan recept av länkarna."
     >
@@ -164,7 +166,7 @@ function ImportFromDrive() {
 
   return (
     <Section
-      icon="📁"
+      icon="folder"
       title="Hämta nya recept från Google Drive"
       text="Läser receptfiler (.json) och bilder i mappen Fammis/Recept-inkorg och sparar dem som utkast."
     >
@@ -175,20 +177,20 @@ function ImportFromDrive() {
       {result && (
         <div className="flex flex-col gap-2 text-sm">
           {result.imported.length === 0 && result.failed.length === 0 && (
-            <p className="text-slate-600">Inga nya recept i mappen.</p>
+            <p className="text-muted">Inga nya recept i mappen.</p>
           )}
           {result.imported.length > 0 && (
             <div>
-              <p className="font-medium text-teal-800">
+              <p className="font-medium text-sage">
                 {result.imported.length} recept importerade som utkast:
               </p>
               <ul className="list-disc pl-5">
                 {result.imported.map((r) => (
                   <li key={r.recipe_id}>
-                    <Link to={`/recept/${r.recipe_id}/redigera`} className="text-teal-700 underline">
+                    <Link to={`/recept/${r.recipe_id}/redigera`} className="font-semibold text-sage">
                       {r.title}
                     </Link>
-                    {r.image ? ' 🖼️' : ''}
+                    {r.image && ' (med bild)'}
                   </li>
                 ))}
               </ul>
@@ -196,8 +198,8 @@ function ImportFromDrive() {
           )}
           {result.failed.length > 0 && (
             <div>
-              <p className="font-medium text-red-800">Flyttade till mappen Fel:</p>
-              <ul className="list-disc pl-5 text-slate-700">
+              <p className="font-medium text-danger">Flyttade till mappen Fel:</p>
+              <ul className="list-disc pl-5 text-ink">
                 {result.failed.map((f) => (
                   <li key={f.file}>
                     <strong>{f.file}</strong>: {f.error}
@@ -207,8 +209,8 @@ function ImportFromDrive() {
             </div>
           )}
           {result.warnings.map((w) => (
-            <p key={w} className="text-amber-800">
-              ⚠️ {w}
+            <p key={w} className="text-sun-ink">
+              {w}
             </p>
           ))}
         </div>
@@ -235,7 +237,7 @@ function ImportFromJson() {
   }
 
   return (
-    <Section icon="📋" title="Klistra in JSON" text="Ett recept i JSON-format (bilaga A i planen).">
+    <Section icon="clipboard" title="Klistra in JSON" text="Ett recept i JSON-format (bilaga A i planen).">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <textarea
           aria-label="Recept i JSON-format"
@@ -246,7 +248,7 @@ function ImportFromJson() {
           spellCheck={false}
           autoCapitalize="none"
           autoCorrect="off"
-          className="rounded-xl border border-slate-300 bg-white p-3 font-mono text-sm outline-none focus:border-teal-600"
+          className="field py-3 font-mono"
         />
         <ErrorText>{parseError ?? (saveRecipe.error && errorMessage(saveRecipe.error))}</ErrorText>
         <Button type="submit" disabled={!text.trim() || saveRecipe.isPending}>

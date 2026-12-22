@@ -17,15 +17,12 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
     if (!this.state.failed) return this.props.children
     return (
       <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
-        <div className="text-5xl" aria-hidden>
-          😕
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900">Något gick fel</h1>
-        <p className="text-slate-600">Appen stötte på ett oväntat fel. Prova att ladda om.</p>
+        <h1 className="text-3xl font-bold tracking-tight">Något gick fel</h1>
+        <p className="text-muted">Appen stötte på ett oväntat fel. Prova att ladda om.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="min-h-11 rounded-xl bg-teal-700 px-6 font-medium text-white"
+          className="min-h-12 rounded-2xl bg-sage px-6 font-semibold text-white"
         >
           Ladda om
         </button>

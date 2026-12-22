@@ -109,7 +109,7 @@ export interface MealPlanEntry {
 }
 
 export interface MealPlanEntryWithRecipe extends MealPlanEntry {
-  recipe: Pick<Recipe, 'id' | 'title' | 'servings' | 'image_path'> | null
+  recipe: Pick<Recipe, 'id' | 'title' | 'servings' | 'time_minutes' | 'image_path'> | null
 }
 
 export interface ShoppingList {

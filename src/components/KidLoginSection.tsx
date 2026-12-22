@@ -39,9 +39,9 @@ export default function KidLoginSection({ child }: { child: Member }) {
         : 'Har inloggning utan PIN-kod (ett barns enhet).'
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3">
-      <h3 className="font-semibold text-slate-900">Inloggning</h3>
-      <p className="text-sm text-slate-600">{statusText}</p>
+    <div className="flex flex-col gap-2 rounded-2xl bg-paper p-4">
+      <h3 className="font-bold">Inloggning</h3>
+      <p className="text-sm text-muted">{statusText}</p>
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
           aria-label="PIN-kod, 4 siffror"
@@ -53,13 +53,13 @@ export default function KidLoginSection({ child }: { child: Member }) {
           maxLength={4}
           value={pin}
           onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ''))}
-          className="min-h-11 w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base tracking-widest outline-none focus:border-teal-600"
+          className="field w-0 flex-1 tracking-widest"
         />
         <Button type="submit" disabled={pin.length !== 4 || setPin.isPending}>
           {setPin.isPending ? 'Sparar …' : status?.has_pin ? 'Byt' : 'Spara'}
         </Button>
       </form>
-      <p className="text-xs text-slate-500">PIN-koden behövs bara på en delad enhet.</p>
+      <p className="text-xs text-muted">PIN-koden behövs bara på en delad enhet.</p>
       <SuccessText>{saved && 'PIN-koden är sparad.'}</SuccessText>
       <ErrorText>
         {(setPin.error || removeLogin.error) && errorMessage(setPin.error ?? removeLogin.error)}

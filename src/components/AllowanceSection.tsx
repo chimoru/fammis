@@ -43,35 +43,35 @@ function AllowanceForm({
   }
 
   const inputClass =
-    'min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-600'
+    'field w-full'
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3">
-      <h3 className="font-semibold text-slate-900">Veckopeng</h3>
-      <label className="flex items-center gap-2 text-slate-800">
-        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5" />
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-2xl bg-paper p-4">
+      <h3 className="font-bold">Veckopeng</h3>
+      <label className="flex items-center gap-2 text-ink">
+        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5 accent-sage" />
         Veckopeng för {child.display_name}
       </label>
       {active && (
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             Belopp (kr/vecka)
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             Poäng som krävs
             <input inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value.replace(/\D/g, ''))} className={inputClass} />
           </label>
         </div>
       )}
       {active && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           Når {child.display_name} målet under veckan blir det hela beloppet, annars 0 kr.
         </p>
       )}
       <ErrorText>{error ?? (save.error && errorMessage(save.error))}</ErrorText>
       <SuccessText>{saved && 'Veckopengen är sparad.'}</SuccessText>
-      <Button type="submit" variant="secondary" disabled={save.isPending}>
+      <Button type="submit" variant="soft" disabled={save.isPending}>
         {save.isPending ? 'Sparar …' : 'Spara veckopeng'}
       </Button>
     </form>

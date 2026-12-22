@@ -21,7 +21,7 @@ export function useMealPlan(weekStart: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('meal_plan_entries')
-        .select('*, recipe:recipes(id, title, servings, image_path)')
+        .select('*, recipe:recipes(id, title, servings, time_minutes, image_path)')
         .gte('date', weekStart)
         .lte('date', weekEnd(weekStart))
       if (error) throw error

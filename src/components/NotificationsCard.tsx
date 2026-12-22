@@ -10,11 +10,20 @@ import {
   PushPermissionError,
   pushSupported,
 } from '../lib/push.ts'
-import { Button, Card, ErrorText } from './ui.tsx'
+import { Card, ErrorText, IconTile } from './ui.tsx'
 
 type State = 'loading' | 'not-installed' | 'unsupported' | 'blocked' | 'off' | 'on'
 
-// Settings → "Aktivera notiser". Shown only in the installed app (home screen);
+const STATE_TEXT: Record<State, string> = {
+  loading: 'Kontrollerar …',
+  'not-installed': 'Fungerar bara när Fammis är tillagd på hemskärmen:',
+  unsupported: 'Den här enheten stöder inte notiser.',
+  blocked: 'Blockerade för Fammis. Slå på dem i enhetens Inställningar → Notiser → Fammis.',
+  off: 'Få en notis när ett barn har gjort en uppgift.',
+  on: 'På för den här enheten',
+}
+
+// Settings → "Notiser". Shown only in the installed app (home screen);
 // otherwise it explains how to add Fammis to the home screen.
 export default function NotificationsCard() {
   const { data: me } = useMe()
@@ -66,44 +75,41 @@ export default function NotificationsCard() {
   }
 
   return (
-    <Card className="flex flex-col gap-3">
-      <h2 className="font-semibold text-slate-900">🔔 Notiser</h2>
-      {state === 'loading' && <p className="text-sm text-slate-500">Kontrollerar …</p>}
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3.5">
+        <IconTile name="bell" />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">Notiser</h2>
+          <p className="text-sm text-muted">{STATE_TEXT[state]}</p>
+        </div>
+        {(state === 'on' || state === 'off') && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={state === 'on'}
+            aria-label="Notiser"
+            onClick={state === 'on' ? turnOff : turnOn}
+            disabled={busy}
+            className="flex min-h-11 shrink-0 items-center disabled:opacity-50"
+          >
+            <span className={`flex h-8 w-13.5 rounded-full p-0.75 transition ${state === 'on' ? 'justify-end bg-sage' : 'bg-line-strong'}`}>
+              <span className="h-6.5 w-6.5 rounded-full bg-white shadow-card" />
+            </span>
+          </button>
+        )}
+      </div>
       {state === 'not-installed' && (
-        <div className="text-sm text-slate-700">
-          <p className="mb-2">Notiser fungerar bara när Fammis är tillagd på hemskärmen:</p>
+        <div className="text-sm text-ink">
           <ol className="list-decimal pl-5">
             <li>Öppna Fammis i Safari.</li>
             <li>Tryck på Dela (fyrkanten med pilen uppåt).</li>
             <li>Välj "Lägg till på hemskärmen".</li>
             <li>Öppna Fammis från hemskärmen och kom tillbaka hit.</li>
           </ol>
-          <Link to="/installera" className="mt-2 inline-block text-teal-700 underline">
+          <Link to="/installera" className="mt-2 inline-block font-semibold text-sage">
             Visa instruktionen med bilder
           </Link>
         </div>
-      )}
-      {state === 'unsupported' && <p className="text-sm text-slate-700">Den här enheten stöder inte notiser.</p>}
-      {state === 'blocked' && (
-        <p className="text-sm text-slate-700">
-          Notiser är blockerade för Fammis. Slå på dem i enhetens Inställningar → Notiser → Fammis.
-        </p>
-      )}
-      {state === 'off' && (
-        <>
-          <p className="text-sm text-slate-600">Få en notis när ett barn har gjort en uppgift som ska granskas.</p>
-          <Button onClick={turnOn} disabled={busy}>
-            {busy ? 'Aktiverar …' : 'Aktivera notiser'}
-          </Button>
-        </>
-      )}
-      {state === 'on' && (
-        <>
-          <p className="text-sm text-teal-800">✓ Notiser är på för den här enheten.</p>
-          <Button variant="secondary" onClick={turnOff} disabled={busy}>
-            Stäng av notiser
-          </Button>
-        </>
       )}
       <ErrorText>{error}</ErrorText>
     </Card>

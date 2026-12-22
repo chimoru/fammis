@@ -189,6 +189,10 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   initial. Children change their own picture and colour only through `set_my_avatar()`.
   A new avatar = a sprite in `scripts/generate-avatars.py`, its key in `avatars.ts` AND a
   migration that extends the check constraint.
+- **Task pictures:** `tasks.emoji` stores an emoji as a key; `TaskIcon` draws the matching
+  sticker-style SVG (`src/data/taskIcons.ts` lists them), unknown or null → the star. Never
+  render `task.emoji` as text. A new picture = an entry in `taskIcons.ts` and a drawing in
+  `TaskIcon.tsx` (48×48 grid, `ink` outline); no migration needed.
 - **Upserts:** supabase-js `upsert()` becomes `INSERT … ON CONFLICT DO UPDATE SET` *every
   sent column*, including the key columns. A table that is upserted from the client needs
   UPDATE grants on all those columns, and its update policy `with check` must be as strict
@@ -281,6 +285,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Parent redesign (branch claude/project-thread-8cjgrq):** all adult screens restyled
   ("Salvia"), five tabs instead of six, week plan sheet, notification switch. No database
   changes; the kids' screens are unchanged.
+- **Task pictures (branch claude/project-thread-4imvod):** 16 own drawings replace the emojis
+  in the task form, the parents' lists and the kids' view. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

@@ -6,7 +6,7 @@ import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import ParentTaskRow from '../../components/ParentTaskRow.tsx'
 import WeekNav from '../../components/WeekNav.tsx'
-import { Card, ErrorText } from '../../components/ui.tsx'
+import { Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useMarkPaid } from '../../data/allowance.ts'
 import { useMembers } from '../../data/members.ts'
 import { useWeekInstances } from '../../data/tasks.ts'
@@ -27,7 +27,7 @@ export default function ChildTasksPage() {
   const { data: settings } = useAllowanceSettings()
   const child = members.find((m) => m.id === memberId)
 
-  if (!child) return <p className="text-slate-500">{members.length ? 'Barnet finns inte.' : 'Laddar …'}</p>
+  if (!child) return <p className="text-muted">{members.length ? 'Barnet finns inte.' : 'Laddar …'}</p>
 
   const daily = instances?.filter((i) => i.task.recurrence !== 'weekly') ?? []
   const weekly = instances?.filter((i) => i.task.recurrence === 'weekly') ?? []
@@ -39,13 +39,13 @@ export default function ChildTasksPage() {
       <PageHeader title={child.display_name} backTo="/uppgifter" />
       <WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />
 
-      {isLoading && <p className="text-slate-500">Laddar …</p>}
+      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
 
       {instances && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <Card>
-            <AllowanceMeter points={points} pendingPoints={pendingPoints} settings={settings?.get(child.id)} compact />
+            <AllowanceMeter points={points} pendingPoints={pendingPoints} settings={settings?.get(child.id)} />
           </Card>
 
           {weekDays(monday).map((day) => {
@@ -54,11 +54,10 @@ export default function ChildTasksPage() {
             if (dayItems.length === 0) return null
             return (
               <section key={key}>
-                <h2 className={`mb-1 text-sm font-semibold first-letter:uppercase ${isSameDay(day, today) ? 'text-teal-700' : 'text-slate-500'}`}>
-                  {dayLabel(day)}
-                  {isSameDay(day, today) && ' · i dag'}
+                <h2 className={`mb-1.5 font-bold first-letter:uppercase ${isSameDay(day, today) ? 'text-sage' : 'text-ink'}`}>
+                  {isSameDay(day, today) ? `I dag, ${dayLabel(day)}` : dayLabel(day)}
                 </h2>
-                <Card className="divide-y divide-slate-100 p-0">
+                <Card className="divide-y divide-line">
                   {dayItems.map((instance) => (
                     <ParentTaskRow key={instance.id} instance={instance} />
                   ))}
@@ -69,8 +68,8 @@ export default function ChildTasksPage() {
 
           {weekly.length > 0 && (
             <section>
-              <h2 className="mb-1 text-sm font-semibold text-slate-500">Veckans uppdrag · klart senast söndag</h2>
-              <Card className="divide-y divide-slate-100 p-0">
+              <SectionTitle>Veckans uppdrag, klart senast söndag</SectionTitle>
+              <Card className="divide-y divide-line">
                 {weekly.map((instance) => (
                   <ParentTaskRow key={instance.id} instance={instance} />
                 ))}
@@ -79,7 +78,7 @@ export default function ChildTasksPage() {
           )}
 
           {instances.length === 0 && (
-            <Card className="text-slate-500">Inga uppgifter den här veckan.</Card>
+            <Card className="text-muted p-4">Inga uppgifter den här veckan.</Card>
           )}
 
           <AllowanceHistory memberId={child.id} />
@@ -97,32 +96,32 @@ function AllowanceHistory({ memberId }: { memberId: string }) {
 
   return (
     <section>
-      <h2 className="mb-1 text-sm font-semibold text-slate-500">Historik</h2>
+      <SectionTitle>Historik</SectionTitle>
       <ErrorText>{markPaid.error && errorMessage(markPaid.error)}</ErrorText>
-      <Card className="divide-y divide-slate-100 p-0">
+      <Card className="divide-y divide-line">
         {childWeeks.map((week) => {
           const monday = fromDateKey(week.week_start)
           return (
             <div key={week.week_start} className="flex items-center gap-3 px-4 py-3">
               <span className="flex-1">
-                <span className="block font-medium text-slate-900">
-                  Vecka {weekNumber(monday)} <span className="font-normal text-slate-500">({weekRangeLabel(monday)})</span>
+                <span className="block font-semibold text-ink">
+                  Vecka {weekNumber(monday)} <span className="font-normal text-muted">({weekRangeLabel(monday)})</span>
                 </span>
-                <span className="block text-sm text-slate-500">
-                  {week.points} av {week.goal} poäng · {week.reached ? 'nådde målet' : 'nådde inte målet'}
+                <span className="block text-sm text-muted">
+                  {week.points} av {week.goal} poäng, {week.reached ? 'nådde målet' : 'nådde inte målet'}
                 </span>
               </span>
               <span className="text-right">
-                <span className="block font-semibold text-slate-900">{formatKr(week.amount)}</span>
+                <span className="block font-semibold text-ink">{formatKr(week.amount)}</span>
                 {week.amount > 0 &&
                   (week.paid_at ? (
-                    <span className="block text-xs text-teal-700">Utbetald {format(new Date(week.paid_at), 'd MMM', { locale: sv })}</span>
+                    <span className="block text-sm text-sage">Utbetald {format(new Date(week.paid_at), 'd MMM', { locale: sv })}</span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => markPaid.mutate({ memberId, weekStart: week.week_start })}
                       disabled={markPaid.isPending}
-                      className="text-xs text-teal-700 underline"
+                      className="min-h-11 text-sm font-semibold text-sage"
                     >
                       Markera som utbetald
                     </button>

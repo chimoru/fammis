@@ -1,13 +1,16 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router'
+import Icon, { type IconName } from './Icon.tsx'
 
-// Small shared building blocks. Kept simple so they are easy to restyle later.
+// Small shared building blocks for the parents' screens.
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger'
+type ButtonVariant = 'primary' | 'soft' | 'secondary' | 'danger'
 
 const buttonStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-teal-700/50',
-  secondary: 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50',
-  danger: 'bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50',
+  primary: 'bg-sage text-white hover:bg-sage-dark',
+  soft: 'bg-sage-soft text-sage',
+  secondary: 'bg-sand text-ink',
+  danger: 'text-danger hover:bg-danger-soft',
 }
 
 export function Button({
@@ -17,7 +20,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   return (
     <button
-      className={`min-h-11 rounded-xl px-4 py-2 font-medium transition disabled:cursor-not-allowed ${buttonStyles[variant]} ${className}`}
+      className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${buttonStyles[variant]} ${className}`}
       {...props}
     />
   )
@@ -28,12 +31,9 @@ export function TextField({
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink">
       {label}
-      <input
-        className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
-        {...props}
-      />
+      <input className="field w-full" {...props} />
     </label>
   )
 }
@@ -41,7 +41,7 @@ export function TextField({
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
       {children}
     </p>
   )
@@ -50,20 +50,58 @@ export function ErrorText({ children }: { children: ReactNode }) {
 export function SuccessText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p role="status" className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">
+    <p role="status" className="rounded-xl bg-sage-soft px-3 py-2 text-sm text-sage-dark">
       {children}
     </p>
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl bg-white p-4 shadow-sm ${className}`}>{children}</section>
+export function Card({ children, className = 'p-4' }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-3xl bg-white shadow-card ${className}`}>{children}</section>
+}
+
+/** Yellow box for something that waits for the parent. */
+export function Notice({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-3xl bg-sun-soft p-4 text-ink ${className}`}>{children}</div>
+}
+
+/** Heading above a card, with an optional link on the right. */
+export function SectionTitle({ children, to, linkText }: { children: ReactNode; to?: string; linkText?: string }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <h2 className="text-lg font-bold tracking-tight text-ink">{children}</h2>
+      {to && (
+        <Link to={to} className="flex min-h-11 shrink-0 items-center text-[15px] font-semibold text-sage">
+          {linkText}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/** Icon on a soft green square, used in lists. */
+export function IconTile({ name }: { name: IconName }) {
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage">
+      <Icon name={name} />
+    </span>
+  )
+}
+
+/** Centred message with an icon for lists without content. */
+export function EmptyState({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center text-muted">
+      <IconTile name={icon} />
+      <div>{children}</div>
+    </Card>
+  )
 }
 
 export function FullScreenLoader() {
   return (
     <div className="flex min-h-screen items-center justify-center" aria-label="Laddar">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-teal-700 border-t-transparent" />
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-sage border-t-transparent" />
     </div>
   )
 }
@@ -73,10 +111,8 @@ export function AuthScreen({ title, children }: { title: string; children: React
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
       <div className="text-center">
-        <div className="text-5xl" aria-hidden>
-          🏡
-        </div>
-        <h1 className="mt-2 text-2xl font-bold text-teal-700">{title}</h1>
+        <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="mx-auto h-20 w-20 rounded-3xl shadow-card" />
+        <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink">{title}</h1>
       </div>
       {children}
     </main>

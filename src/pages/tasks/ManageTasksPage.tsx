@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import { Card, ErrorText } from '../../components/ui.tsx'
@@ -20,37 +21,38 @@ export default function ManageTasksPage() {
   return (
     <>
       <PageHeader title="Hantera uppgifter" backTo="/uppgifter">
-        <Link to="/uppgifter/ny" className="rounded-xl bg-teal-700 px-3 py-2 text-sm font-medium text-white">
-          + Ny
+        <Link to="/uppgifter/ny" className="flex min-h-11 items-center gap-1.5 rounded-2xl bg-sage pr-4 pl-3 font-semibold text-white">
+          <Icon name="plus" size={20} />
+          Ny
         </Link>
       </PageHeader>
-      {isLoading && <p className="text-slate-500">Laddar …</p>}
+      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{(error || setActive.error || deleteTask.error) && errorMessage(error ?? setActive.error ?? deleteTask.error)}</ErrorText>
 
       {children.length === 0 && (
-        <Card className="text-slate-600">
+        <Card className="text-muted p-4">
           Lägg till barnen under{' '}
-          <Link to="/installningar/familj" className="text-teal-700 underline">
+          <Link to="/installningar/familj" className="font-semibold text-sage">
             Inställningar → Familj
           </Link>{' '}
           först.
         </Card>
       )}
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {children.map((child) => {
           const childTasks = tasks?.filter((t) => t.active && t.member_id === child.id) ?? []
           return (
             <section key={child.id}>
               <div className="mb-2 flex items-center gap-2">
-                <MemberAvatar member={child} />
-                <h2 className="flex-1 font-semibold text-slate-900">{child.display_name}</h2>
-                <Link to={`/uppgifter/ny?barn=${child.id}`} className="text-sm text-teal-700">
-                  + Lägg till
+                <MemberAvatar member={child} size={40} />
+                <h2 className="flex-1 text-lg font-bold tracking-tight">{child.display_name}</h2>
+                <Link to={`/uppgifter/ny?barn=${child.id}`} className="flex min-h-11 items-center text-[15px] font-semibold text-sage">
+                  Lägg till
                 </Link>
               </div>
-              <Card className="divide-y divide-slate-100 p-0">
-                {childTasks.length === 0 && <p className="px-4 py-3 text-slate-500">Inga uppgifter än.</p>}
+              <Card className="divide-y divide-line">
+                {childTasks.length === 0 && <p className="px-4 py-3 text-muted">Inga uppgifter än.</p>}
                 {childTasks.map((task) => (
                   <TaskRow key={task.id} task={task} />
                 ))}
@@ -60,9 +62,12 @@ export default function ManageTasksPage() {
         })}
 
         {archived.length > 0 && (
-          <details className="rounded-2xl bg-white shadow-sm">
-            <summary className="cursor-pointer px-4 py-3 font-medium text-slate-700">Arkiverade ({archived.length})</summary>
-            <div className="divide-y divide-slate-100 border-t border-slate-100">
+          <details className="group rounded-3xl bg-white shadow-card">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+              Arkiverade ({archived.length})
+              <Icon name="chevronDown" className="transition group-open:rotate-180" />
+            </summary>
+            <div className="divide-y divide-line border-t border-line">
               {archived.map((task) => {
                 const child = members.find((m) => m.id === task.member_id)
                 return (
@@ -70,15 +75,15 @@ export default function ManageTasksPage() {
                     <span className="text-2xl" aria-hidden>
                       {task.emoji ?? '⭐'}
                     </span>
-                    <span className="flex-1 text-slate-600">
+                    <span className="flex-1 text-muted">
                       {task.title}
-                      <span className="block text-sm text-slate-400">{child?.display_name}</span>
+                      <span className="block text-sm text-muted">{child?.display_name}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setActive.mutate({ id: task.id, active: true })}
                       disabled={setActive.isPending}
-                      className="text-sm text-teal-700"
+                      className="min-h-11 text-[15px] font-semibold text-sage"
                     >
                       Återställ
                     </button>
@@ -86,7 +91,7 @@ export default function ManageTasksPage() {
                       type="button"
                       onClick={() => confirmDeleteTask(task.title) && deleteTask.mutate(task.id)}
                       disabled={deleteTask.isPending}
-                      className="text-sm text-red-700"
+                      className="min-h-11 text-[15px] font-semibold text-danger"
                     >
                       Ta bort
                     </button>
@@ -108,10 +113,10 @@ function TaskRow({ task }: { task: Task }) {
         {task.emoji ?? '⭐'}
       </span>
       <span className="flex-1">
-        <span className="block font-medium text-slate-900">{task.title}</span>
-        <span className="block text-sm text-slate-500">{scheduleLabel(task, shortDateLabel)}</span>
+        <span className="block font-semibold">{task.title}</span>
+        <span className="block text-sm text-muted">{scheduleLabel(task, shortDateLabel)}</span>
       </span>
-      <span className="text-sm font-semibold text-amber-600">{task.points} p</span>
+      <span className="rounded-xl bg-sun-soft px-2.5 py-1 text-sm font-bold text-sun-ink">{task.points} p</span>
     </Link>
   )
 }

@@ -1,5 +1,47 @@
 @import "tailwindcss";
 
+/* Parents' screens: light neutral background, white cards, one muted green.
+   The dark blue text and the star yellow are shared with the kids' screens. */
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-paper: #f4f3f0;
+  --color-sand: #ece9e2;
+  --color-line: #e8e6e1;
+  --color-line-strong: #cfcbc2;
+  --color-ink: #1f2a44;
+  --color-muted: #5c6373;
+  --color-sage: #3e6b57;
+  --color-sage-dark: #325747;
+  --color-sage-soft: #e3ece6;
+  --color-sage-light: #a9c4b5;
+  --color-sun: #ffc53d;
+  --color-sun-soft: #fff4d6;
+  --color-sun-ink: #6b4a00;
+  --color-danger: #a8322f;
+  --color-danger-soft: #fbe9e7;
+  --shadow-card: 0 1px 2px rgb(31 42 68 / 0.05), 0 6px 20px rgb(31 42 68 / 0.05);
+}
+
+/* Text fields and select menus. Width is set where they are used. */
+@utility field {
+  min-height: 3rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-line-strong);
+  background-color: #fff;
+  padding-inline: 0.875rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-ink);
+  outline: none;
+  &::placeholder {
+    color: var(--color-muted);
+  }
+  &:focus {
+    border-color: var(--color-sage);
+    box-shadow: 0 0 0 3px rgb(62 107 87 / 0.18);
+  }
+}
+
 /* Kids' screens ("Stjärnjakten"): rounded font, sticker colours. */
 @theme {
   --font-kid: "Fredoka", ui-rounded, system-ui, sans-serif;
@@ -52,7 +94,18 @@
 
 /* Respect the iPhone notch / home indicator when running full screen. */
 body {
-  background-color: var(--color-slate-100);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Bottom sheet (components/Sheet.tsx). */
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+}
+.sheet[open] { animation: sheet-up 0.2s ease-out; }
+.sheet::backdrop { background-color: rgb(31 42 68 / 0.4); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] { animation: none; }
 }

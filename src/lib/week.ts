@@ -33,6 +33,11 @@ export function weekRangeLabel(monday: Date): string {
     : `${format(monday, 'd MMM', { locale: sv })} – ${format(sunday, 'd MMM', { locale: sv })}`
 }
 
+/** "mån", "tis", "ons", "tors", "fre", "lör", "sön" */
+export function weekdayShort(date: Date): string {
+  return format(date, 'EEE', { locale: sv })
+}
+
 /** "måndag 21 dec" */
 export function dayLabel(date: Date): string {
   return format(date, 'EEEE d MMM', { locale: sv })

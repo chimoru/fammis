@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext.ts'
 import type { KidDeviceMode } from '../../auth/kidDevice.ts'
 import PageHeader from '../../components/PageHeader.tsx'
-import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
+import { Button, Card, ErrorText, SectionTitle, TextField } from '../../components/ui.tsx'
 import { registerKidDevice, useKidDevices, useKidLogins, useRevokeKidDevice } from '../../data/kids.ts'
 import { useMembers } from '../../data/members.ts'
 import { errorMessage } from '../../lib/errors.ts'
@@ -36,9 +36,9 @@ function ThisDeviceIsKids() {
   }
 
   return (
-    <Card className="flex flex-col gap-3">
-      <h2 className="font-semibold text-slate-900">Den här enheten</h2>
-      <p className="text-slate-700">
+    <Card className="flex flex-col gap-3 p-4">
+      <h2 className="text-lg font-bold tracking-tight">Den här enheten</h2>
+      <p className="text-ink">
         Den här enheten är barnens ({kidDevice!.mode === 'single' ? 'ett barns enhet' : 'delad enhet'}). När du
         loggar ut visas barnens läge igen.
       </p>
@@ -99,14 +99,14 @@ function MakeKidDevice() {
     }
   }
 
-  if (isLoading) return <p className="text-slate-500">Laddar …</p>
+  if (isLoading) return <p className="text-muted">Laddar …</p>
 
   if (children.length === 0) {
     return (
       <Card>
-        <p className="text-slate-700">
+        <p className="text-ink">
           Lägg till barnen under{' '}
-          <Link to="/installningar/familj" className="text-teal-700 underline">
+          <Link to="/installningar/familj" className="font-semibold text-sage">
             Familj
           </Link>{' '}
           först.
@@ -117,12 +117,12 @@ function MakeKidDevice() {
 
   const option = (value: KidDeviceMode, title: string, text: string) => (
     <label
-      className={`flex cursor-pointer gap-3 rounded-xl p-3 ring-1 ${mode === value ? 'bg-teal-50 ring-2 ring-teal-600' : 'ring-slate-300'}`}
+      className={`flex cursor-pointer gap-3 rounded-2xl p-3.5 ring-1 ${mode === value ? 'bg-sage-soft ring-2 ring-sage' : 'ring-line-strong'}`}
     >
-      <input type="radio" name="mode" checked={mode === value} onChange={() => setMode(value)} className="mt-1" />
+      <input type="radio" name="mode" checked={mode === value} onChange={() => setMode(value)} className="mt-1 h-4 w-4 shrink-0 accent-sage" />
       <span>
-        <span className="block font-medium text-slate-900">{title}</span>
-        <span className="block text-sm text-slate-600">{text}</span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
       </span>
     </label>
   )
@@ -130,21 +130,21 @@ function MakeKidDevice() {
   return (
     <Card>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <h2 className="font-semibold text-slate-900">Gör den här enheten till barnens</h2>
-        <p className="text-sm text-slate-600">
+        <h2 className="text-lg font-bold tracking-tight">Gör den här enheten till barnens</h2>
+        <p className="text-sm text-muted">
           Gör det här i appen på hemskärmen, på den iPad eller telefon som barnen ska använda. Du loggas ut här efteråt.
         </p>
 
-        {option('single', '🧒 Ett barns enhet', 'Öppnas direkt på barnets sida. Ingen profilväljare och ingen PIN-kod.')}
-        {option('shared', '👧👦 Delad enhet', 'Barnen väljer sin profil och skriver sin PIN-kod.')}
+        {option('single', 'Ett barns enhet', 'Öppnas direkt på barnets sida. Ingen profilväljare och ingen PIN-kod.')}
+        {option('shared', 'Delad enhet', 'Barnen väljer sin profil och skriver sin PIN-kod.')}
 
         {mode === 'single' ? (
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             Vems enhet?
             <select
               value={childId}
               onChange={(e) => setChildId(e.target.value)}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-2 text-base"
+              className="field w-full"
             >
               <option value="">Välj barn</option>
               {children.map((c) => (
@@ -156,21 +156,21 @@ function MakeKidDevice() {
             </select>
           </label>
         ) : (
-          <div className="rounded-xl bg-slate-50 p-3 text-sm">
-            <p className="mb-1 font-medium text-slate-700">Visas i profilväljaren (har PIN-kod):</p>
+          <div className="rounded-xl bg-paper p-3 text-sm">
+            <p className="mb-1 font-medium text-ink">Visas i profilväljaren (har PIN-kod):</p>
             {childrenWithPin.length > 0 ? (
-              <p className="text-slate-700">{childrenWithPin.map((c) => c.display_name).join(', ')}</p>
+              <p className="text-ink">{childrenWithPin.map((c) => c.display_name).join(', ')}</p>
             ) : (
-              <p className="text-amber-800">
+              <p className="text-sun-ink">
                 Inget barn har PIN-kod ännu. Sätt en under{' '}
-                <Link to="/installningar/familj" className="underline">
+                <Link to="/installningar/familj" className="font-semibold">
                   Familj
                 </Link>
                 .
               </p>
             )}
             {childrenWithPin.length > 0 && childrenWithPin.length < children.length && (
-              <p className="mt-1 text-slate-500">Barn utan PIN-kod syns inte.</p>
+              <p className="mt-1 text-muted">Barn utan PIN-kod syns inte.</p>
             )}
           </div>
         )}
@@ -196,19 +196,19 @@ function DeviceList() {
 
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">Barnens enheter</h2>
-      <Card className="divide-y divide-slate-100 p-0">
+      <SectionTitle>Barnens enheter</SectionTitle>
+      <Card className="divide-y divide-line">
         {devices.map((device) => {
           const child = members.find((m) => m.id === device.member_id)
           return (
             <div key={device.id} className="flex items-center gap-3 px-4 py-3">
               <span className="flex-1">
-                <span className="block font-medium text-slate-900">
+                <span className="block font-semibold">
                   {device.name}
-                  {device.id === kidDevice?.id && <span className="font-normal text-slate-500"> (den här)</span>}
+                  {device.id === kidDevice?.id && <span className="font-normal text-muted"> (den här)</span>}
                 </span>
-                <span className="block text-sm text-slate-500">
-                  {child ? `${child.display_name}s enhet` : 'Delad'} ·{' '}
+                <span className="block text-sm text-muted">
+                  {child ? `${child.display_name}s enhet` : 'Delad'},{' '}
                   {device.last_used_at
                     ? `senast använd ${format(new Date(device.last_used_at), 'd MMM HH:mm', { locale: sv })}`
                     : 'inte använd än'}
@@ -222,7 +222,7 @@ function DeviceList() {
                   }
                 }}
                 disabled={revoke.isPending}
-                className="text-sm text-red-700"
+                className="min-h-11 text-[15px] font-semibold text-danger"
               >
                 Återkalla
               </button>

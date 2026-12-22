@@ -56,7 +56,8 @@ src/
                         pantry, mealPlan, shopping, kids, tasks, allowance),
                         recipeJson.ts (appendix A parser),
                         shoppingList.ts (list generation), units.ts, ratings.ts
-  components/           Shared UI (ui.tsx, ParentLayout with tab bar, forms)
+  components/           Shared UI (ui.tsx, Icon.tsx line icons, Sheet.tsx bottom sheet,
+                        ParentLayout with tab bar, forms)
   pages/                One component per page (auth/, settings/, recipes/, plan/,
                         shopping/, tasks/, kid/)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
@@ -170,6 +171,13 @@ docs/                   google-drive-setup.md (user guide, Swedish)
 - **Errors and crashes:** every user-facing error goes through `errorMessage()` (Swedish,
   incl. offline detection for Chrome/Safari/Firefox). `ErrorBoundary` shows a reload
   screen instead of a blank page.
+- **Parent design ("Salvia"):** warm light grey background, white cards and sage green. All
+  colours are tokens in `@theme` in `src/index.css` (`paper`, `sand`, `line`, `ink`, `muted`,
+  `sage`, `sun`, `danger` + variants); use those, not Tailwind's default palette. The font is
+  Figtree (bundled via `@fontsource-variable/figtree`). Inputs use the `field` utility, icons
+  come from `Icon.tsx`. `Card` has `p-4` only when no `className` is given. The tab bar has
+  five tabs; Settings opens from the profile picture on the start page. Changes to a day in
+  the week plan are made in a `Sheet` behind the three-dot button.
 - **Kids' design ("Stjärnjakten"):** kid screens use the Fredoka font (bundled via
   `@fontsource/fredoka`, precached), `kid-*` colours and the `kid-sticker` / `kid-press`
   utilities from `src/index.css`, and components in `src/components/kid/` (StarJar,
@@ -270,6 +278,9 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   artifact "Fammis – barnvyn (designförslag)". RLS tests: 278 cases.
 - **Delete tasks (branch feat/delete-tasks):** `delete_task()` + "Ta bort" on the task form
   and in the archived list. RLS tests: 291 cases.
+- **Parent redesign (branch claude/project-thread-8cjgrq):** all adult screens restyled
+  ("Salvia"), five tabs instead of six, week plan sheet, notification switch. No database
+  changes; the kids' screens are unchanged.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

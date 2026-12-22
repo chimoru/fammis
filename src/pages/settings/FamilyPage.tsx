@@ -4,7 +4,7 @@ import KidLoginSection from '../../components/KidLoginSection.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import MemberForm from '../../components/MemberForm.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
-import { Button, Card, ErrorText, SuccessText, TextField } from '../../components/ui.tsx'
+import { Button, Card, ErrorText, SectionTitle, SuccessText, TextField } from '../../components/ui.tsx'
 import {
   useAddChild,
   useDeleteMember,
@@ -29,11 +29,11 @@ export default function FamilyPage() {
   return (
     <>
       <PageHeader title="Familj" backTo="/installningar" />
-      {isLoading && <p className="text-slate-500">Laddar …</p>}
+      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
 
       {members && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           <MemberSection
             title="Vuxna"
             members={parents}
@@ -53,7 +53,7 @@ export default function FamilyPage() {
 
           {adding ? (
             <Card>
-              <h2 className="mb-3 font-semibold text-slate-900">Lägg till barn</h2>
+              <h2 className="mb-3 text-lg font-bold tracking-tight">Lägg till barn</h2>
               <AddChildForm
                 householdId={me!.household_id}
                 nextSortOrder={Math.max(0, ...members.map((m) => m.sort_order)) + 1}
@@ -67,13 +67,13 @@ export default function FamilyPage() {
                 setEditingId(null)
               }}
             >
-              + Lägg till barn
+              Lägg till barn
             </Button>
           )}
 
           <Card>
-            <h2 className="mb-1 font-semibold text-slate-900">Bjud in en vuxen</h2>
-            <p className="mb-3 text-sm text-slate-600">
+            <h2 className="mb-1 text-lg font-bold tracking-tight">Bjud in en vuxen</h2>
+            <p className="mb-3 text-sm text-muted">
               Den du bjuder in får ett mejl med en länk där hen väljer ett lösenord.
             </p>
             <InviteParentForm />
@@ -101,9 +101,9 @@ function MemberSection({
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">{title}</h2>
-      <Card className="divide-y divide-slate-100 p-0">
-        {members.length === 0 && <p className="px-4 py-3 text-slate-500">{emptyText}</p>}
+      <SectionTitle>{title}</SectionTitle>
+      <Card className="divide-y divide-line">
+        {members.length === 0 && <p className="px-4 py-3 text-muted">{emptyText}</p>}
         {members.map((member) =>
           editingId === member.id ? (
             <div key={member.id} className="p-4">
@@ -118,17 +118,17 @@ function MemberSection({
             >
               <MemberAvatar member={member} />
               <span className="flex-1">
-                <span className="block font-medium text-slate-900">
+                <span className="block font-semibold">
                   {member.display_name}
-                  {member.id === meId && <span className="font-normal text-slate-500"> (du)</span>}
+                  {member.id === meId && <span className="font-normal text-muted"> (du)</span>}
                 </span>
                 {member.role === 'child' && (
-                  <span className="block text-sm text-slate-500">
+                  <span className="block text-sm text-muted">
                     {member.user_id ? 'Har inloggning' : 'Ingen inloggning'}
                   </span>
                 )}
               </span>
-              <span className="text-sm text-teal-700">Ändra</span>
+              <span className="text-[15px] font-semibold text-sage">Ändra</span>
             </button>
           ),
         )}
@@ -169,7 +169,7 @@ function EditMember({ member, onDone }: { member: Member; onDone: () => void }) 
         </Button>
       )}
       {member.role === 'child' && member.user_id && (
-        <p className="text-xs text-slate-500">Ta bort inloggningen först om du vill ta bort {member.display_name}.</p>
+        <p className="text-xs text-muted">Ta bort inloggningen först om du vill ta bort {member.display_name}.</p>
       )}
     </div>
   )

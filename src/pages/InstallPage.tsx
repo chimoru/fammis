@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext.ts'
-import { Card } from '../components/ui.tsx'
+import Icon from '../components/Icon.tsx'
+import PageHeader from '../components/PageHeader.tsx'
+import { Card, IconTile } from '../components/ui.tsx'
 import { isStandalone } from '../lib/push.ts'
 
 type Platform = 'ios' | 'android' | 'other'
@@ -24,27 +25,20 @@ export default function InstallPage() {
 
   return (
     <main className={session ? '' : 'mx-auto max-w-lg p-6'}>
-      <header className="mb-4 flex items-center gap-2">
-        <Link to={session ? '/installningar' : '/'} className="-ml-2 px-2 py-1 text-2xl text-teal-700" aria-label="Tillbaka">
-          ‹
-        </Link>
-        <h1 className="text-2xl font-bold text-slate-900">Installera Fammis</h1>
-      </header>
+      <PageHeader title="Installera Fammis" backTo={session ? '/installningar' : '/'} />
 
       {installed ? (
-        <Card className="text-center">
-          <p className="text-4xl" aria-hidden>
-            ✅
-          </p>
-          <p className="mt-2 font-medium text-slate-900">Fammis är redan installerad på den här enheten.</p>
+        <Card className="flex flex-col items-center p-6 text-center">
+          <IconTile name="check" />
+          <p className="mt-2 font-medium text-ink">Fammis är redan installerad på den här enheten.</p>
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-slate-600">
+          <p className="text-muted">
             Lägg Fammis på hemskärmen, så öppnas den som en vanlig app i helskärm och kan skicka notiser.
           </p>
 
-          <div className="flex rounded-xl bg-white p-1 shadow-sm" role="tablist">
+          <div className="flex gap-1 rounded-2xl bg-sand p-1" role="tablist">
             {(['ios', 'android'] as const).map((p) => (
               <button
                 key={p}
@@ -52,7 +46,7 @@ export default function InstallPage() {
                 role="tab"
                 aria-selected={shown === p}
                 onClick={() => setShown(p)}
-                className={`flex-1 rounded-lg py-2 text-sm font-medium ${shown === p ? 'bg-teal-700 text-white' : 'text-slate-600'}`}
+                className={`flex-1 min-h-11 rounded-xl text-[15px] ${shown === p ? 'bg-white font-semibold text-sage shadow-card' : 'font-medium text-muted'}`}
               >
                 {p === 'ios' ? 'iPhone och iPad' : 'Android'}
               </button>
@@ -71,7 +65,7 @@ export default function InstallPage() {
               <Step number={3} icon={<AddToHomeIcon />} title='Välj "Lägg till på hemskärmen"'>
                 Scrolla ner i listan om du inte ser det direkt.
               </Step>
-              <Step number={4} icon={<span className="text-2xl">➕</span>} title='Tryck på "Lägg till"'>
+              <Step number={4} icon={<Icon name="plus" size={28} />} title='Tryck på "Lägg till"'>
                 Uppe till höger. Fammis-ikonen dyker upp på hemskärmen.
               </Step>
               <Step number={5} icon={<AppIcon />} title="Öppna Fammis från hemskärmen">
@@ -80,10 +74,10 @@ export default function InstallPage() {
             </ol>
           ) : (
             <ol className="flex flex-col gap-3">
-              <Step number={1} icon={<span className="text-2xl">🌐</span>} title="Öppna Fammis i Chrome">
+              <Step number={1} icon={<Icon name="globe" size={28} />} title="Öppna Fammis i Chrome">
                 Adressen är <strong className="break-all">{window.location.origin + window.location.pathname}</strong>.
               </Step>
-              <Step number={2} icon={<span className="text-2xl font-bold">⋮</span>} title="Tryck på menyn">
+              <Step number={2} icon={<Icon name="more" size={28} className="rotate-90" />} title="Tryck på menyn">
                 De tre prickarna uppe till höger.
               </Step>
               <Step number={3} icon={<AddToHomeIcon />} title='Välj "Installera app" eller "Lägg till på startskärmen"'>
@@ -102,15 +96,15 @@ export default function InstallPage() {
 
 function Step({ number, icon, title, children }: { number: number; icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-teal-700" aria-hidden>
+    <li className="flex gap-3 rounded-2xl bg-white p-4 shadow-card">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage" aria-hidden>
         {icon}
       </span>
       <span>
-        <span className="block font-semibold text-slate-900">
+        <span className="block font-semibold text-ink">
           {number}. {title}
         </span>
-        <span className="block text-sm text-slate-600">{children}</span>
+        <span className="block text-sm text-muted">{children}</span>
       </span>
     </li>
   )

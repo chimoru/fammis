@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import RecipeImage from '../../components/RecipeImage.tsx'
-import { Card, ErrorText } from '../../components/ui.tsx'
+import { EmptyState, ErrorText, Notice } from '../../components/ui.tsx'
 import { useMembers } from '../../data/members.ts'
 import { adultAverage, formatRating, ratingFor } from '../../data/ratings.ts'
 import { useRecipeImageUrls, useRecipes } from '../../data/recipes.ts'
@@ -50,89 +51,96 @@ export default function RecipeLibraryPage() {
   return (
     <>
       <PageHeader title="Recept">
-        <Link to="/recept/importera" className="rounded-xl px-3 py-2 text-sm text-teal-700 ring-1 ring-teal-700">
-          Importera
+        <Link to="/recept/importera" aria-label="Importera recept" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-ink shadow-card">
+          <Icon name="download" />
         </Link>
-        <Link to="/recept/ny" className="rounded-xl bg-teal-700 px-3 py-2 text-sm font-medium text-white">
-          + Nytt
+        <Link to="/recept/ny" className="flex min-h-11 items-center gap-1.5 rounded-2xl bg-sage pr-4 pl-3 font-semibold text-white">
+          <Icon name="plus" size={20} />
+          Nytt
         </Link>
       </PageHeader>
 
-      {isLoading && <p className="text-slate-500">Laddar recept …</p>}
+      {isLoading && <p className="text-muted">Laddar recept …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
-
-      {drafts.length > 0 && (
-        <Card className="mb-4 border-l-4 border-amber-400">
-          <h2 className="mb-2 font-semibold text-slate-900">Utkast som väntar ({drafts.length})</h2>
-          <ul className="divide-y divide-slate-100">
-            {drafts.map((d) => (
-              <li key={d.id}>
-                <Link to={`/recept/${d.id}/redigera`} className="flex items-center justify-between py-2">
-                  <span className="text-slate-900">{d.title}</span>
-                  <span className="text-sm text-teal-700">Granska ›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
 
       {recipes && (
         <>
-          <div className="mb-3 flex flex-col gap-2">
-            <input
-              type="search"
-              placeholder="Sök recept eller tagg"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-600"
-            />
-            <label className="flex items-center gap-2 text-sm text-slate-600">
-              Sortera:
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="min-h-10 flex-1 rounded-xl border border-slate-300 bg-white px-2 text-base"
-              >
-                <option value="title">Namn (A–Ö)</option>
-                <option value="adults">Vuxnas betyg</option>
-                {children.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.display_name}s betyg
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="mb-4 flex flex-col gap-3">
+            <div className="flex gap-2">
+              <label className="field flex flex-1 items-center gap-2.5 border-transparent! text-muted! focus-within:border-sage!">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Sök recept eller tagg"
+                  placeholder="Sök recept eller tagg"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted"
+                />
+              </label>
+              {/* The native menu lies invisibly on top of the icon. */}
+              <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl focus-within:ring-2 focus-within:ring-sage ${sort === 'title' ? 'bg-white text-ink' : 'bg-sage-soft text-sage'}`}>
+                <Icon name="sliders" />
+                <select
+                  aria-label="Sortera"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
+                >
+                  <option value="title">Namn (A–Ö)</option>
+                  <option value="adults">Vuxnas betyg</option>
+                  {children.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.display_name}s betyg
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </div>
             {allTags.length > 0 && (
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+                <TagChip selected={selectedTags.length === 0} onClick={() => setSelectedTags([])}>
+                  Alla
+                </TagChip>
                 {allTags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    aria-pressed={selectedTags.includes(tag)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-sm ${
-                      selectedTags.includes(tag) ? 'bg-teal-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300'
-                    }`}
-                  >
+                  <TagChip key={tag} selected={selectedTags.includes(tag)} onClick={() => toggleTag(tag)}>
                     {tag}
-                  </button>
+                  </TagChip>
                 ))}
               </div>
             )}
+            {sort !== 'title' && (
+              <p className="text-sm text-muted">
+                Högst betyg först: {sort === 'adults' ? 'vuxna' : children.find((c) => c.id === sort)?.display_name}
+              </p>
+            )}
           </div>
 
+          {drafts.length > 0 && (
+            <Notice className="mb-4">
+              <h2 className="font-semibold">{drafts.length} utkast väntar</h2>
+              <ul>
+                {drafts.map((d) => (
+                  <li key={d.id}>
+                    <Link to={`/recept/${d.id}/redigera`} className="flex min-h-11 items-center justify-between gap-3">
+                      <span className="min-w-0 truncate text-sun-ink">{d.title}</span>
+                      <span className="flex shrink-0 items-center text-[15px] font-semibold">
+                        Granska
+                        <Icon name="chevronRight" size={18} />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          )}
+
           {published.length === 0 ? (
-            <Card className="py-10 text-center text-slate-500">
-              <div className="text-4xl" aria-hidden>
-                📖
-              </div>
-              <p className="mt-2">Inga recept ännu. Tryck på "+ Nytt" eller "Importera".</p>
-            </Card>
+            <EmptyState icon="book">Inga recept ännu. Tryck på "Nytt" eller importera ett recept.</EmptyState>
           ) : visible.length === 0 ? (
-            <p className="py-6 text-center text-slate-500">Inga recept matchar sökningen.</p>
+            <p className="py-6 text-center text-muted">Inga recept matchar sökningen.</p>
           ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
               {visible.map((recipe) => (
                 <li key={recipe.id}>
                   <RecipeCard
@@ -163,24 +171,54 @@ function RecipeCard({
   childMembers: Member[]
 }) {
   const adults = adultAverage(recipe.recipe_ratings, members)
+  const kidRatings = childMembers.flatMap((child) => {
+    const rating = ratingFor(recipe.recipe_ratings, child.id)
+    return rating === null ? [] : [{ child, rating }]
+  })
   return (
-    <Link to={`/recept/${recipe.id}`} className="block overflow-hidden rounded-2xl bg-white shadow-sm">
-      <RecipeImage url={imageUrl} title={recipe.title} />
-      <div className="p-2">
-        <h3 className="line-clamp-2 font-semibold leading-tight text-slate-900">{recipe.title}</h3>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
-          {recipe.time_minutes && <span>⏱ {recipe.time_minutes} min</span>}
-          {adults !== null && <span title="Vuxnas snittbetyg">★ {formatRating(adults)}</span>}
-          {childMembers.map((child) => {
-            const rating = ratingFor(recipe.recipe_ratings, child.id)
-            return rating === null ? null : (
-              <span key={child.id} title={`${child.display_name}s betyg`} className="flex items-center gap-0.5">
-                <MemberAvatar member={child} size={18} /> {rating}
+    <Link to={`/recept/${recipe.id}`} className="block h-full overflow-hidden rounded-3xl bg-white shadow-card">
+      <RecipeImage url={imageUrl} title={recipe.title} shape="aspect-square" />
+      <div className="flex flex-col gap-1.5 px-3 pt-2.5 pb-3 text-sm text-muted">
+        <h3 className="line-clamp-2 text-base leading-tight font-semibold break-words text-ink">{recipe.title}</h3>
+        {(recipe.time_minutes || adults !== null) && (
+          <div className="flex flex-wrap items-center gap-x-2.5">
+            {recipe.time_minutes && (
+              <span className="flex items-center gap-1">
+                <Icon name="clock" size={15} />
+                {recipe.time_minutes} min
               </span>
-            )
-          })}
-        </div>
+            )}
+            {adults !== null && (
+              <span className="flex items-center gap-1" title="Vuxnas snittbetyg">
+                <Icon name="star" size={15} filled className="text-sun" />
+                {formatRating(adults)}
+              </span>
+            )}
+          </div>
+        )}
+        {kidRatings.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {kidRatings.map(({ child, rating }) => (
+              <span key={child.id} title={`${child.display_name}s betyg`} className="flex items-center gap-1">
+                <MemberAvatar member={child} size={20} /> {rating}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </Link>
+  )
+}
+
+function TagChip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`min-h-11 shrink-0 rounded-full px-4 text-[15px] ${selected ? 'bg-sage font-semibold text-white' : 'bg-white font-medium text-ink'}`}
+    >
+      {children}
+    </button>
   )
 }

@@ -13,6 +13,7 @@
     "test:db": "node supabase/tests/rls.test.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource/fredoka": "^5.3.1",
     "@jsquash/webp": "^1.5.0",
     "@supabase/supabase-js": "^2.120.1",

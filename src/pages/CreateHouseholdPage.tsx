@@ -21,7 +21,7 @@ export default function CreateHouseholdPage() {
   return (
     <AuthScreen title="Välkommen!">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Skapa ert hushåll. Sedan kan du lägga till barnen och bjuda in en annan vuxen.
         </p>
         <TextField

@@ -1,9 +1,14 @@
 import { useApproveTask, useRejectTask } from '../data/tasks.ts'
 import type { Member, TaskInstanceWithTask } from '../data/types.ts'
 import { errorMessage } from '../lib/errors.ts'
-import { dayLabel, fromDateKey } from '../lib/week.ts'
+import { dayLabel, fromDateKey, toDateKey } from '../lib/week.ts'
+import Icon from './Icon.tsx'
 import MemberAvatar from './MemberAvatar.tsx'
-import { ErrorText } from './ui.tsx'
+import { Button, ErrorText } from './ui.tsx'
+
+function dueDayLabel(dueDate: string): string {
+  return dueDate === toDateKey(new Date()) ? 'i dag' : dayLabel(fromDateKey(dueDate))
+}
 
 // One task instance as a parent sees it, with the actions that fit its status:
 //   todo     → "Markera klar" (approves on the child's behalf)
@@ -23,50 +28,46 @@ export default function ParentTaskRow({
   const busy = approve.isPending || reject.isPending
   const { task } = instance
 
+  const details = [
+    child?.display_name,
+    showDate && (task.recurrence === 'weekly' ? 'veckans uppdrag' : dueDayLabel(instance.due_date)),
+    `${task.points} poäng`,
+    instance.rejected_count > 0 && `ej utfört ${instance.rejected_count} ${instance.rejected_count === 1 ? 'gång' : 'gånger'}`,
+  ].filter(Boolean)
+
   return (
-    <div className="flex flex-col gap-2 px-4 py-3">
-      <div className="flex items-center gap-3">
-        {child ? (
-          <MemberAvatar member={child} />
-        ) : (
+    <div className="flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3.5">
+        {child && <MemberAvatar member={child} size={48} />}
+        {!child && (
           <span className="w-8 text-center text-2xl" aria-hidden>
             {task.emoji ?? '⭐'}
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block font-medium text-slate-900">
-            {child && <span aria-hidden>{task.emoji ?? '⭐'} </span>}
-            {task.title}
-          </span>
-          <span className="block text-sm text-slate-500">
-            {child && `${child.display_name} · `}
-            {showDate && (task.recurrence === 'weekly' ? 'veckans uppdrag · ' : `${dayLabel(fromDateKey(instance.due_date))} · `)}
-            {task.points} p
-            {instance.rejected_count > 0 && ` · ej utfört ${instance.rejected_count}×`}
-          </span>
+          <span className="block leading-tight font-semibold break-words">{task.title}</span>
+          <span className="mt-0.5 block text-[15px] leading-snug text-muted">{details.join(', ')}</span>
         </span>
+        {child && (
+          <span className="text-2xl" aria-hidden>
+            {task.emoji ?? '⭐'}
+          </span>
+        )}
         {instance.status === 'approved' && (
-          <span className="text-sm font-semibold text-amber-600">⭐ +{instance.points_awarded}</span>
+          <span className="flex items-center gap-1 rounded-xl bg-sun-soft px-2.5 py-1 text-[15px] font-bold text-sun-ink">
+            <Icon name="star" size={15} filled className="text-sun" />+{instance.points_awarded}
+          </span>
         )}
       </div>
       {instance.status === 'pending' && (
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => approve.mutate(instance.id)}
-            disabled={busy}
-            className="min-h-11 flex-1 rounded-xl bg-teal-700 font-medium text-white disabled:opacity-50"
-          >
+          <Button type="button" className="flex-1" onClick={() => approve.mutate(instance.id)} disabled={busy}>
+            <Icon name="check" size={20} />
             Bekräfta
-          </button>
-          <button
-            type="button"
-            onClick={() => reject.mutate(instance.id)}
-            disabled={busy}
-            className="min-h-11 flex-1 rounded-xl bg-white font-medium text-red-700 ring-1 ring-red-300 disabled:opacity-50"
-          >
+          </Button>
+          <Button type="button" variant="secondary" className="flex-1" onClick={() => reject.mutate(instance.id)} disabled={busy}>
             Ej utfört
-          </button>
+          </Button>
         </div>
       )}
       {instance.status === 'todo' && (
@@ -74,7 +75,7 @@ export default function ParentTaskRow({
           type="button"
           onClick={() => approve.mutate(instance.id)}
           disabled={busy}
-          className="self-start text-sm text-teal-700 disabled:opacity-50"
+          className="-my-2 min-h-11 self-start text-[15px] font-semibold text-sage disabled:opacity-50"
         >
           Markera klar för {child?.display_name ?? 'barnet'}
         </button>

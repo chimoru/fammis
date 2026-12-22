@@ -35,7 +35,7 @@ export default function SetPasswordPage() {
   return (
     <AuthScreen title="Välj lösenord">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Välj ett lösenord som du använder för att logga in i Fammis.
         </p>
         <TextField

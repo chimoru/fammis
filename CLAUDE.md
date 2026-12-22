@@ -184,7 +184,8 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   Figtree (bundled via `@fontsource-variable/figtree`). Inputs use the `field` utility, icons
   come from `Icon.tsx`. `Card` has `p-4` only when no `className` is given. The tab bar has
   five tabs; Settings opens from the profile picture on the start page. Changes to a day in
-  the week plan are made in a `Sheet` behind the three-dot button.
+  the week plan are made in a `Sheet` behind the three-dot button. `PageHeader` is pinned
+  while the page scrolls; pass controls that must stay visible with it as `pinned`.
 - **Kids' design ("Stjärnjakten"):** kid screens use the Fredoka font (bundled via
   `@fontsource/fredoka`, precached), `kid-*` colours and the `kid-sticker` / `kid-press`
   utilities from `src/index.css`, and components in `src/components/kid/` (StarJar,
@@ -296,6 +297,9 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   in the task form, the parents' lists and the kids' view. No database changes.
 - **Images for link recipes (branch claude/project-thread-23o1wm):** `missing-images.txt`,
   `update-image-list`, image attaching in `drive-import`. No database changes.
+- **Pinned page headers (branch claude/project-thread-6or22j):** `PageHeader` is sticky, with
+  the recipe filters, week picker and shopping list progress/add field in it. No database
+  changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

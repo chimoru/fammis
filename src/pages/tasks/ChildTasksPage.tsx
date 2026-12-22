@@ -36,8 +36,11 @@ export default function ChildTasksPage() {
 
   return (
     <>
-      <PageHeader title={child.display_name} backTo="/uppgifter" />
-      <WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />
+      <PageHeader
+        title={child.display_name}
+        backTo="/uppgifter"
+        pinned={<WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />}
+      />
 
       {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>

@@ -64,25 +64,30 @@ export default function ShoppingListPage() {
 
   return (
     <>
-      <PageHeader title={list.title} backTo="/inkop" />
-      <ErrorText>
-        {(toggle.error || deleteItem.error) && errorMessage(toggle.error ?? deleteItem.error)}
-      </ErrorText>
+      <PageHeader
+        title={list.title}
+        backTo="/inkop"
+        pinned={
+          <>
+            <ErrorText>
+              {(toggle.error || deleteItem.error) && errorMessage(toggle.error ?? deleteItem.error)}
+            </ErrorText>
+            {items.length > 0 && (
+              <div className="flex items-center gap-3">
+                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand" aria-hidden>
+                  <div className="h-full bg-sage transition-[width]" style={{ width: `${(checkedCount / items.length) * 100}%` }} />
+                </div>
+                <span className="text-[15px] text-muted">
+                  <strong className="text-ink">{checkedCount}</strong> av {items.length}
+                </span>
+              </div>
+            )}
+            <AddItemForm listId={list.id} position={nextPosition} />
+          </>
+        }
+      />
 
-      {items.length > 0 && (
-        <div className="mb-4 flex items-center gap-3">
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand" aria-hidden>
-            <div className="h-full bg-sage transition-[width]" style={{ width: `${(checkedCount / items.length) * 100}%` }} />
-          </div>
-          <span className="text-[15px] text-muted">
-            <strong className="text-ink">{checkedCount}</strong> av {items.length}
-          </span>
-        </div>
-      )}
-
-      <AddItemForm listId={list.id} position={nextPosition} />
-
-      <Card className="mt-3 divide-y divide-line">
+      <Card className="divide-y divide-line">
         {toBuy.length === 0 && (
           <p className="px-4 py-3 text-muted">{items.length ? 'Allt är avbockat!' : 'Listan är tom.'}</p>
         )}

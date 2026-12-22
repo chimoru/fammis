@@ -42,30 +42,23 @@ export default function RecipeLibraryPage() {
 
   const { data: imageUrls } = useRecipeImageUrls(visible.map((r) => r.image_path))
 
+  // The filters are pinned, so they can be changed far down the page. Go back to the
+  // top so the result is shown from its first recipe.
+  function changeTags(tags: string[]) {
+    setSelectedTags(tags)
+    window.scrollTo(0, 0)
+  }
+
   function toggleTag(tag: string) {
-    setSelectedTags((current) =>
-      current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag],
-    )
+    changeTags(selectedTags.includes(tag) ? selectedTags.filter((t) => t !== tag) : [...selectedTags, tag])
   }
 
   return (
     <>
-      <PageHeader title="Recept">
-        <Link to="/recept/importera" aria-label="Importera recept" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-ink shadow-card">
-          <Icon name="download" />
-        </Link>
-        <Link to="/recept/ny" className="flex min-h-11 items-center gap-1.5 rounded-2xl bg-sage pr-4 pl-3 font-semibold text-white">
-          <Icon name="plus" size={20} />
-          Nytt
-        </Link>
-      </PageHeader>
-
-      {isLoading && <p className="text-muted">Laddar recept …</p>}
-      <ErrorText>{error && errorMessage(error)}</ErrorText>
-
-      {recipes && (
-        <>
-          <div className="mb-4 flex flex-col gap-3">
+      <PageHeader
+        title="Recept"
+        pinned={recipes && (
+          <div className="flex flex-col gap-3">
             <div className="flex gap-2">
               <label className="field flex flex-1 items-center gap-2.5 border-transparent! text-muted! focus-within:border-sage!">
                 <Icon name="search" size={20} />
@@ -74,7 +67,10 @@ export default function RecipeLibraryPage() {
                   aria-label="Sök recept eller tagg"
                   placeholder="Sök recept eller tagg"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    window.scrollTo(0, 0)
+                  }}
                   className="w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted"
                 />
               </label>
@@ -84,7 +80,10 @@ export default function RecipeLibraryPage() {
                 <select
                   aria-label="Sortera"
                   value={sort}
-                  onChange={(e) => setSort(e.target.value)}
+                  onChange={(e) => {
+                    setSort(e.target.value)
+                    window.scrollTo(0, 0)
+                  }}
                   className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
                 >
                   <option value="title">Namn (A–Ö)</option>
@@ -99,7 +98,7 @@ export default function RecipeLibraryPage() {
             </div>
             {allTags.length > 0 && (
               <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
-                <TagChip selected={selectedTags.length === 0} onClick={() => setSelectedTags([])}>
+                <TagChip selected={selectedTags.length === 0} onClick={() => changeTags([])}>
                   Alla
                 </TagChip>
                 {allTags.map((tag) => (
@@ -115,7 +114,22 @@ export default function RecipeLibraryPage() {
               </p>
             )}
           </div>
+        )}
+      >
+        <Link to="/recept/importera" aria-label="Importera recept" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-ink shadow-card">
+          <Icon name="download" />
+        </Link>
+        <Link to="/recept/ny" className="flex min-h-11 items-center gap-1.5 rounded-2xl bg-sage pr-4 pl-3 font-semibold text-white">
+          <Icon name="plus" size={20} />
+          Nytt
+        </Link>
+      </PageHeader>
 
+      {isLoading && <p className="text-muted">Laddar recept …</p>}
+      <ErrorText>{error && errorMessage(error)}</ErrorText>
+
+      {recipes && (
+        <>
           {drafts.length > 0 && (
             <Notice className="mb-4">
               <h2 className="font-semibold">{drafts.length} utkast väntar</h2>

@@ -100,6 +100,16 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* Pinned page header (components/PageHeader.tsx). It covers the page's top padding and
+   the status bar area, so it does not move at all when the page scrolls. The content
+   fades out under its bottom padding. */
+@utility page-top {
+  --page-top: calc(1.25rem + env(safe-area-inset-top));
+  margin-top: calc(-1 * var(--page-top));
+  padding-top: var(--page-top);
+  background: linear-gradient(to bottom, var(--color-paper) calc(100% - 0.75rem), transparent);
+}
+
 /* Bottom sheet (components/Sheet.tsx). */
 @keyframes sheet-up {
   from { transform: translateY(24px); opacity: 0; }

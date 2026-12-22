@@ -15,7 +15,7 @@ export default function WeekNav({
   const isCurrentWeek = isSameDay(monday, mondayOf(today))
   const arrow = 'flex h-11 w-11 items-center justify-center rounded-2xl bg-paper text-ink'
   return (
-    <div className="mb-4 flex items-center justify-between rounded-3xl bg-white p-2 shadow-card">
+    <div className="flex items-center justify-between rounded-3xl bg-white p-2 shadow-card">
       <button type="button" onClick={() => onChange(toDateKey(addWeeks(monday, -1)))} className={arrow} aria-label="Föregående vecka">
         <Icon name="chevronLeft" />
       </button>

@@ -66,9 +66,10 @@ export default function WeekPlanPage() {
 
   return (
     <>
-      <PageHeader title="Veckoplan" />
-
-      <WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />
+      <PageHeader
+        title="Veckoplan"
+        pinned={<WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />}
+      />
 
       {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>

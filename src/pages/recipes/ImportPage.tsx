@@ -85,7 +85,7 @@ function ImportFromUrl() {
   }
 
   return (
-    <Section icon="link" title="Klistra in länk till en receptsida" text="T.ex. från ICA eller Arla. Receptet hämtas och öppnas som utkast.">
+    <Section icon="link" title="Klistra in länk till en receptsida" text="T.ex. från ICA eller Arla. Receptet hämtas och öppnas som utkast. Saknar det bild läggs det i missing-images.txt på Drive, så att AI-assistenten kan skapa en.">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input type="url" inputMode="url" placeholder="https://…" aria-label="Länk till receptsida" value={url} onChange={(e) => setUrl(e.target.value)} className={inputClass} />
         <Button type="submit" disabled={!url.trim() || busy}>
@@ -139,6 +139,7 @@ function SaveInstagramLink() {
 
 interface DriveResult {
   imported: { file: string; title: string; recipe_id: string; image: boolean }[]
+  attached: { recipe_id: string; title: string }[]
   failed: { file: string; error: string }[]
   skipped: number
   warnings: string[]
@@ -168,7 +169,7 @@ function ImportFromDrive() {
     <Section
       icon="folder"
       title="Hämta nya recept från Google Drive"
-      text="Läser receptfiler (.json) och bilder i mappen Fammis/Recept-inkorg och sparar dem som utkast."
+      text="Läser receptfiler (.json) och bilder i mappen Fammis/Recept-inkorg och sparar dem som utkast. Nya bilder till recept som saknar bild läggs in direkt."
     >
       <Button onClick={run} disabled={busy}>
         {busy ? 'Hämtar …' : 'Hämta nya recept'}
@@ -176,7 +177,7 @@ function ImportFromDrive() {
       <ErrorText>{error}</ErrorText>
       {result && (
         <div className="flex flex-col gap-2 text-sm">
-          {result.imported.length === 0 && result.failed.length === 0 && (
+          {result.imported.length === 0 && result.attached.length === 0 && result.failed.length === 0 && (
             <p className="text-muted">Inga nya recept i mappen.</p>
           )}
           {result.imported.length > 0 && (
@@ -191,6 +192,20 @@ function ImportFromDrive() {
                       {r.title}
                     </Link>
                     {r.image && ' (med bild)'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {result.attached.length > 0 && (
+            <div>
+              <p className="font-medium text-sage">Ny bild till:</p>
+              <ul className="list-disc pl-5">
+                {result.attached.map((r) => (
+                  <li key={r.recipe_id}>
+                    <Link to={`/recept/${r.recipe_id}`} className="font-semibold text-sage">
+                      {r.title}
+                    </Link>
                   </li>
                 ))}
               </ul>

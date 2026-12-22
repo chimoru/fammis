@@ -545,6 +545,12 @@
       "import_map": "./functions/drive-import/deno.json",
       "entrypoint": "./functions/drive-import/index.ts"
     },
+    "update-image-list": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/update-image-list/deno.json",
+      "entrypoint": "./functions/update-image-list/index.ts"
+    },
     "save-recipe-link": {
       "enabled": true,
       "verify_jwt": false,

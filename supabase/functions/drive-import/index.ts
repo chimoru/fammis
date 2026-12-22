@@ -1,7 +1,9 @@
 // drive-import: "Hämta nya recept" (PLAN.md 7.6). Reads recipe JSON files
 // (appendix A format) from the Drive inbox folder, validates them, imports each
 // one as a draft (with its image if there is one), and moves the files to the
-// subfolder "Importerat", or to "Fel" when validation fails.
+// subfolder "Importerat", or to "Fel" when validation fails. It also attaches
+// images made for existing recipes and rewrites missing-images.txt
+// (_shared/missingImages.ts).
 //
 // Called by a parent (JWT). It can also be called later by pg_cron with the
 // secret key and { household_id } (auth mode "secret").
@@ -10,14 +12,15 @@ import { withSupabase } from "@supabase/server";
 import { z } from "zod";
 import { driveFromEnv, type DriveFile, FOLDER_MIME, GoogleError, inboxFolderId } from "../_shared/google.ts";
 import { type AdminClient, errorResponse, loadCaller } from "../_shared/kid.ts";
+import { attachRecipeImages, IMAGE_TYPES, IMAGES_FILE_NAME, updateImageList } from "../_shared/missingImages.ts";
 import { parseRecipeJson } from "../_shared/recipeFormat.ts";
 
 const Body = z.object({ household_id: z.uuid().optional() }).nullish();
 const MAX_FILES_PER_RUN = 20;
-const IMAGE_TYPES: Record<string, string> = { webp: "image/webp", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
 
 interface Result {
   imported: { file: string; title: string; recipe_id: string; image: boolean }[];
+  attached: { recipe_id: string; title: string }[];
   failed: { file: string; error: string }[];
   skipped: number;
   warnings: string[];
@@ -63,7 +66,7 @@ async function runImport(admin: AdminClient, householdId: string, createdBy: str
   const drive = await driveFromEnv();
   const inbox = inboxFolderId();
   const children = await drive.listChildren(inbox);
-  const result: Result = { imported: [], failed: [], skipped: 0, warnings: [] };
+  const result: Result = { imported: [], attached: [], failed: [], skipped: 0, warnings: [] };
 
   // Subfolders: look them up, or try to create them (a service account may not
   // be allowed to create anything in a personal Drive; then they must exist).
@@ -164,6 +167,30 @@ async function runImport(admin: AdminClient, householdId: string, createdBy: str
     await moveQuietly(file, importedFolder);
     if (image) await moveQuietly(image, importedFolder);
     result.imported.push({ file: file.name, title: parsed.recipe.title, recipe_id: recipe.id, image: hasImage });
+  }
+
+  // Images for recipes that already exist, then the list of those still without.
+  // Problems here never undo or hide the recipe import above.
+  try {
+    const images = await attachRecipeImages(
+      admin,
+      drive,
+      files,
+      householdId,
+      (file, to) => moveQuietly(file, to === "imported" ? importedFolder : failedFolder),
+    );
+    result.attached = images.attached;
+    result.warnings.push(...images.warnings);
+
+    const problem = await updateImageList(admin, drive, inbox, householdId);
+    if (problem === "images_file_missing") {
+      result.warnings.push(`Filen ${IMAGES_FILE_NAME} finns inte i inkorgsmappen på Drive, så recept utan bild kan inte listas (se guiden).`);
+    } else if (problem === "images_file_wrong_type") {
+      result.warnings.push(`${IMAGES_FILE_NAME} måste vara en vanlig textfil, inte ett Google-dokument.`);
+    }
+  } catch (error) {
+    console.error("Recipe images failed", error);
+    result.warnings.push("Bilderna till befintliga recept kunde inte hanteras. Försök igen.");
   }
 
   return result;

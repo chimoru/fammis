@@ -250,6 +250,7 @@ Skapa hjälpfunktioner (security definer, `stable`):
   - laddar upp bilden till Storage (se 7.9). En bild som saknas eller är trasig stoppar inte importen, receptet sparas bara utan bild,
   - sparar varje recept som utkast,
   - flyttar JSON-filen och bilden till undermappen `Importerat`, eller till `Fel` om valideringen misslyckas.
+- **Bilder till länkrecept:** recept som har en länk men saknar bild listas i textfilen `missing-images.txt` i inkorgsmappen, med titel, ingredienser och bildens filnamn. En AI-assistent skapar bilderna i samma mapp, och `drive-import` kopplar dem till recepten. En bild som redan finns ersätts aldrig. Fammis skriver om hela filen när ett recept sparas eller tas bort och vid varje hämtning.
 - Funktionen startas med knappen **"Hämta nya recept"** under Recept. Schemalagd körning med pg_cron byggs **inte** nu, men koden ska kunna anropas från pg_cron senare.
 - Skriv en steg-för-steg-guide i `docs/google-drive-setup.md`: skapa ett Google Cloud-projekt, aktivera Drive API, skapa ett tjänstekonto, dela mappen med det (som redaktör) och lägg in nyckeln samt mappens ID (`DRIVE_INBOX_FOLDER_ID`, från mappens URL) som Supabase-secrets.
 

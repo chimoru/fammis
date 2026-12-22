@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { callFunction } from '../lib/functions.ts'
 import { supabase } from '../lib/supabase.ts'
 import type {
   IngredientInput,
@@ -75,6 +76,15 @@ export function useRecipeImageUrls(paths: (string | null)[]) {
   })
 }
 
+/**
+ * Updates the list on Google Drive of link recipes without an image. Runs in the
+ * background: saving a recipe must work without Drive, and "Hämta nya recept"
+ * writes the same list and shows any problem.
+ */
+function refreshImageList() {
+  callFunction('update-image-list', {}).catch(() => undefined)
+}
+
 /** What to do with the recipe image when saving. */
 export type ImageChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; blob: Blob }
 
@@ -118,6 +128,7 @@ export function useSaveRecipe() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.all })
       queryClient.invalidateQueries({ queryKey: keys.imageUrls })
+      refreshImageList()
     },
   })
 }
@@ -139,7 +150,10 @@ export function useDeleteRecipe() {
       const { error } = await supabase.from('recipes').delete().eq('id', recipe.id)
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.all })
+      refreshImageList()
+    },
   })
 }
 

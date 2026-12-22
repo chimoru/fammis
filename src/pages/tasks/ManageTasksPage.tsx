@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
+import TaskIcon from '../../components/TaskIcon.tsx'
 import { Card, ErrorText } from '../../components/ui.tsx'
 import { useMembers } from '../../data/members.ts'
 import { confirmDeleteTask, scheduleLabel, useDeleteTask, useSetTaskActive, useTasks } from '../../data/tasks.ts'
@@ -72,9 +73,7 @@ export default function ManageTasksPage() {
                 const child = members.find((m) => m.id === task.member_id)
                 return (
                   <div key={task.id} className="flex items-center gap-3 px-4 py-3">
-                    <span className="text-2xl" aria-hidden>
-                      {task.emoji ?? '⭐'}
-                    </span>
+                    <TaskIcon emoji={task.emoji} />
                     <span className="flex-1 text-muted">
                       {task.title}
                       <span className="block text-sm text-muted">{child?.display_name}</span>
@@ -109,9 +108,7 @@ export default function ManageTasksPage() {
 function TaskRow({ task }: { task: Task }) {
   return (
     <Link to={`/uppgifter/${task.id}/redigera`} className="flex items-center gap-3 px-4 py-3">
-      <span className="text-2xl" aria-hidden>
-        {task.emoji ?? '⭐'}
-      </span>
+      <TaskIcon emoji={task.emoji} />
       <span className="flex-1">
         <span className="block font-semibold">{task.title}</span>
         <span className="block text-sm text-muted">{scheduleLabel(task, shortDateLabel)}</span>

@@ -4,6 +4,7 @@ import { errorMessage } from '../lib/errors.ts'
 import { dayLabel, fromDateKey, toDateKey } from '../lib/week.ts'
 import Icon from './Icon.tsx'
 import MemberAvatar from './MemberAvatar.tsx'
+import TaskIcon from './TaskIcon.tsx'
 import { Button, ErrorText } from './ui.tsx'
 
 function dueDayLabel(dueDate: string): string {
@@ -39,20 +40,12 @@ export default function ParentTaskRow({
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-3.5">
         {child && <MemberAvatar member={child} size={48} />}
-        {!child && (
-          <span className="w-8 text-center text-2xl" aria-hidden>
-            {task.emoji ?? '⭐'}
-          </span>
-        )}
+        {!child && <TaskIcon emoji={task.emoji} />}
         <span className="min-w-0 flex-1">
           <span className="block leading-tight font-semibold break-words">{task.title}</span>
           <span className="mt-0.5 block text-[15px] leading-snug text-muted">{details.join(', ')}</span>
         </span>
-        {child && (
-          <span className="text-2xl" aria-hidden>
-            {task.emoji ?? '⭐'}
-          </span>
-        )}
+        {child && <TaskIcon emoji={task.emoji} />}
         {instance.status === 'approved' && (
           <span className="flex items-center gap-1 rounded-xl bg-sun-soft px-2.5 py-1 text-[15px] font-bold text-sun-ink">
             <Icon name="star" size={15} filled className="text-sun" />+{instance.points_awarded}

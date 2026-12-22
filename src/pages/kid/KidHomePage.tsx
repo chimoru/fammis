@@ -3,6 +3,7 @@ import { sv } from 'date-fns/locale'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/authContext.ts'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
+import TaskIcon from '../../components/TaskIcon.tsx'
 import KidCelebration from '../../components/kid/KidCelebration.tsx'
 import StarIcon from '../../components/kid/StarIcon.tsx'
 import StarJar from '../../components/kid/StarJar.tsx'
@@ -207,11 +208,11 @@ function KidTaskCard({
       }`}
     >
       <span
-        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-kid-ink text-3xl sm:h-20 sm:w-20 sm:rounded-3xl sm:text-5xl"
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-kid-ink sm:h-20 sm:w-20 sm:rounded-3xl"
         style={{ backgroundColor: tile }}
         aria-hidden
       >
-        {task.emoji ?? '⭐'}
+        <TaskIcon emoji={task.emoji} className="h-10 w-10 sm:h-14 sm:w-14" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[22px] leading-tight font-semibold sm:text-3xl">{task.title}</span>

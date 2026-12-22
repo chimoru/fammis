@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader.tsx'
+import TaskIcon from '../../components/TaskIcon.tsx'
 import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
 import { useMe, useMembers } from '../../data/members.ts'
 import { confirmDeleteTask, useDeleteTask, useSaveTask, useSetTaskActive, useTasks, WEEKDAY_NAMES } from '../../data/tasks.ts'
+import { DEFAULT_TASK_EMOJI, TASK_ICONS, taskIconKey } from '../../data/taskIcons.ts'
 import type { Task, TaskRecurrence } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { toDateKey } from '../../lib/week.ts'
-
-const EMOJIS = ['⭐', '🛏️', '🧹', '🍽️', '🧺', '🐶', '🪴', '🦷', '📚', '🎒', '🗑️', '🚿', '👕', '🧸', '🚲', '🎹']
 
 /** Routes: /uppgifter/ny?barn=<member id> and /uppgifter/:taskId/redigera */
 export default function TaskFormPage() {
@@ -32,7 +32,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
 
   const [memberId, setMemberId] = useState(task?.member_id ?? params.get('barn') ?? '')
   const [title, setTitle] = useState(task?.title ?? '')
-  const [emoji, setEmoji] = useState<string | null>(task?.emoji ?? '⭐')
+  const [emoji, setEmoji] = useState(task?.emoji ?? DEFAULT_TASK_EMOJI)
   const [points, setPoints] = useState(String(task?.points ?? 10))
   const [recurrence, setRecurrence] = useState<TaskRecurrence>(task?.recurrence ?? 'daily')
   const [weekdays, setWeekdays] = useState<number[]>(task?.weekdays ?? [1, 2, 3, 4, 5, 6, 7])
@@ -120,18 +120,22 @@ function TaskForm({ task }: { task: Task | undefined }) {
           <TextField label="Poäng" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/\D/g, ''))} />
           <fieldset>
             <legend className="mb-1 text-sm font-medium text-ink">Bild</legend>
-            <div className="flex flex-wrap gap-1">
-              {EMOJIS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setEmoji(e)}
-                  aria-pressed={emoji === e}
-                  className={`h-11 w-11 rounded-xl text-xl ${emoji === e ? 'bg-sage-soft ring-2 ring-sage' : 'bg-paper'}`}
-                >
-                  {e}
-                </button>
-              ))}
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {TASK_ICONS.map((icon) => {
+                const selected = taskIconKey(emoji) === icon.key
+                return (
+                  <button
+                    key={icon.key}
+                    type="button"
+                    onClick={() => setEmoji(icon.emoji)}
+                    aria-pressed={selected}
+                    aria-label={icon.name}
+                    className={`flex h-16 items-center justify-center rounded-2xl ${selected ? 'bg-sage-soft ring-2 ring-sage' : 'bg-paper'}`}
+                  >
+                    <TaskIcon emoji={icon.emoji} className="h-11 w-11" />
+                  </button>
+                )
+              })}
             </div>
           </fieldset>
         </Card>

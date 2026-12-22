@@ -4,6 +4,7 @@ Den här guiden kopplar Fammis till en mapp på din Google Drive. Sedan kan du:
 
 - **Hämta nya recept:** recept som en AI-assistent har sparat som `.json`-filer (med bild) i mappen läses in som utkast.
 - **Spara länkar till Instagram-recept:** länken läggs till i filen `new-instagram-links.txt`, som AI-assistenten sedan gör recept av.
+- **Få bilder till recept från länkar:** recept som saknar bild listas i filen `missing-images.txt`. AI-assistenten skapar bilderna, och Fammis kopplar dem till recepten.
 
 Det tar ungefär **15–20 minuter** och är **gratis**. Du behöver inget betalkort.
 
@@ -25,22 +26,25 @@ Fammis/
 └── Recept-inkorg/
     ├── Importerat/
     ├── Fel/
-    └── new-instagram-links.txt   ← skapas i steg 2
+    ├── new-instagram-links.txt   ← skapas i steg 2
+    └── missing-images.txt        ← skapas i steg 2
 ```
 
 **Varför skapar du mapparna själv?** Google låter inte Fammis "robotkonto" skapa nya filer eller mappar i en privat Drive. Det kan bara läsa, flytta och ändra det som redan finns.
 
-## Steg 2 – Lägg in textfilen för Instagram-länkar
+## Steg 2 – Lägg in textfilerna
 
-Filen måste vara en **vanlig textfil**, inte ett Google-dokument.
+Filerna måste vara **vanliga textfiler**, inte Google-dokument.
 
 1. Öppna **Terminal** på Macen och kör:
    ```bash
-   touch ~/Desktop/new-instagram-links.txt
+   touch ~/Desktop/new-instagram-links.txt ~/Desktop/missing-images.txt
    ```
-   Det skapar en tom fil på skrivbordet.
-2. Dra filen från skrivbordet in i mappen **`Recept-inkorg`** på Drive i webbläsaren.
-3. Kontrollera att filen heter exakt **`new-instagram-links.txt`**.
+   Det skapar två tomma filer på skrivbordet.
+2. Dra filerna från skrivbordet in i mappen **`Recept-inkorg`** på Drive i webbläsaren.
+3. Kontrollera att filerna heter exakt **`new-instagram-links.txt`** och **`missing-images.txt`**.
+
+> 📱 **Har du bara mobilen?** Drive-appen kan inte skapa textfiler, men om den ena filen redan finns kan du kopiera den: tryck på de tre prickarna → **Skapa en kopia**, och byt namn på kopian till `missing-images.txt`. Fammis skriver över innehållet.
 
 ## Steg 3 – Skapa ett Google Cloud-projekt
 
@@ -86,7 +90,7 @@ Filen måste vara en **vanlig textfil**, inte ett Google-dokument.
 5. Bocka **ur** "Meddela personer", eftersom tjänstekontot ändå inte läser mejl.
 6. Klicka på **Dela** (eller **Skicka**).
 
-Undermapparna `Importerat` och `Fel` och textfilen delas automatiskt, eftersom de ligger i mappen.
+Undermapparna `Importerat` och `Fel` och textfilerna delas automatiskt, eftersom de ligger i mappen.
 
 ## Steg 8 – Hitta mappens ID
 
@@ -159,6 +163,12 @@ Tillåtna enheter: `st, g, kg, ml, dl, l, tsk, msk, krm, nypa, förp, burk, klyf
 
 Tryck sedan på **Hämta nya recept** i Fammis. Recepten öppnas som utkast, och filerna flyttas till `Importerat`. Filer som inte följer formatet flyttas till `Fel`, och appen visar vad som var fel.
 
+### Bilder till recept som saknar bild
+
+> Läs filen `Fammis/Recept-inkorg/missing-images.txt` på min Google Drive. Den listar recept som saknar bild. Skapa en aptitlig, realistisk matbild av den färdiga rätten för varje recept, i stående format 4:5 (ungefär 1024×1280), utan text, loggor eller människor. Spara bilden i `Fammis/Recept-inkorg` med exakt det namn som står efter `Filnamn:`. Bilden får vara högst 5 MB. Går det inte att spara som `.webp`, använd `.png` eller `.jpg` och behåll resten av namnet. Hoppa över recept där bilden redan finns i mappen. Ändra inte textfilen och skapa inga receptfiler.
+
+Tryck sedan på **Hämta nya recept** i Fammis. Bilderna läggs in i recepten och flyttas till `Importerat`. Fammis ersätter aldrig en bild som receptet redan har.
+
 ---
 
 ## Felsökning
@@ -171,4 +181,5 @@ Tryck sedan på **Hämta nya recept** i Fammis. Recepten öppnas som utkast, och
 | *Skapa undermapparna Importerat och Fel* | Steg 1, punkt 4. |
 | *Filen new-instagram-links.txt finns inte* | Steg 2. Kontrollera att namnet stämmer exakt. |
 | *…måste vara en vanlig textfil* | Filen har blivit ett Google-dokument. Ta bort den och gör om steg 2. |
+| *Filen missing-images.txt finns inte* | Steg 2. Kontrollera att namnet stämmer exakt. |
 | *Kunde inte flytta …* | Receptet är ändå importerat, och Fammis importerar det inte igen. Flytta filen till `Importerat` själv. |

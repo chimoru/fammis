@@ -76,7 +76,8 @@ supabase/
   migrations/           SQL migrations (the only way to change the database)
   functions/            Edge Functions (Deno): invite-parent, kid-account,
                         kid-device-register, kid-profiles, kid-login, notify-parents,
-                        import-recipe-url, drive-import, save-recipe-link
+                        import-recipe-url, drive-import, save-recipe-link,
+                        update-image-list
   functions/_shared/    kid.ts (helpers), recipeFormat.ts (appendix A parser, also used
                         by the app), recipeWeb.ts (JSON-LD + ingredient parser),
                         safeFetch.ts (public URLs only), google.ts (service account + Drive)
@@ -168,6 +169,12 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `drive-import` (user or secret auth, max 20 files per run) logs every file in
   `drive_import_log` so nothing is imported twice even if a move fails.
   `save-recipe-link` appends "date · name · url" to `new-instagram-links.txt`.
+- **Images for link recipes:** recipes with a `source_url` but no `image_path` are listed in
+  `missing-images.txt` (created by the user) with the file name the image must have,
+  `bild-<title>-<first 8 characters of the recipe id>.webp`. `_shared/missingImages.ts`
+  rewrites the whole file from the database: `update-image-list` in the background after a
+  recipe is saved or deleted, and `drive-import` on every run. `drive-import` attaches the
+  images (webp/jpg/png, max 5 MB) by the id in the name and never replaces an existing one.
 - **Errors and crashes:** every user-facing error goes through `errorMessage()` (Swedish,
   incl. offline detection for Chrome/Safari/Firefox). `ErrorBoundary` shows a reload
   screen instead of a blank page.
@@ -287,6 +294,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   changes; the kids' screens are unchanged.
 - **Task pictures (branch claude/project-thread-4imvod):** 16 own drawings replace the emojis
   in the task form, the parents' lists and the kids' view. No database changes.
+- **Images for link recipes (branch claude/project-thread-23o1wm):** `missing-images.txt`,
+  `update-image-list`, image attaching in `drive-import`. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

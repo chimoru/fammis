@@ -14,9 +14,16 @@ function isOutOfStep(viewport: VisualViewport): boolean {
 }
 
 function nudge() {
+  // A page that fits on the screen cannot scroll, so make it slightly too tall meanwhile.
+  const { style } = document.body
+  const minHeight = style.minHeight
+  style.minHeight = 'calc(100dvh + 2px)'
   const step = window.scrollY > 0 ? -1 : 1
   window.scrollBy({ top: step, behavior: 'instant' })
-  requestAnimationFrame(() => window.scrollBy({ top: -step, behavior: 'instant' }))
+  requestAnimationFrame(() => {
+    window.scrollBy({ top: -step, behavior: 'instant' })
+    style.minHeight = minHeight
+  })
 }
 
 /** Call once at startup. Does nothing as long as the visible area is correct. */

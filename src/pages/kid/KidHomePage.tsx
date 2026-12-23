@@ -15,6 +15,7 @@ import { formatKr, useAllowanceSettings } from '../../data/allowance.ts'
 import { fetchKidProfiles } from '../../data/kids.ts'
 import { useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/tasks.ts'
 import type { MemberWithHousehold, TaskInstanceWithTask } from '../../data/types.ts'
+import { playCoinSound } from '../../lib/coinSound.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
 import { signOut } from '../../lib/supabase.ts'
@@ -242,7 +243,10 @@ function KidTaskCard({
         {status === 'todo' && open && (
           <button
             type="button"
-            onClick={() => complete.mutate(instance.id)}
+            onClick={() => {
+              playCoinSound()
+              complete.mutate(instance.id)
+            }}
             disabled={busy}
             className="kid-press flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl border-4 border-kid-ink bg-kid-grass px-6 text-3xl font-bold text-white disabled:opacity-60 sm:min-h-20 sm:w-auto"
           >

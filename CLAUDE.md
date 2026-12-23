@@ -61,6 +61,7 @@ src/
   pages/                One component per page (auth/, settings/, recipes/, plan/,
                         shopping/, tasks/, kid/)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
+  lib/coinSound.ts      Retro coin sound (Web Audio, no file) for the kids' "Klar!" button
   lib/errors.ts         Translates errors to Swedish messages
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
@@ -337,14 +338,16 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   holding a link or a picture no longer opens the iPhone's preview and menu, and text can only be
   selected in form fields and in a recipe's ingredients and steps (`src/index.css`). No database
   changes.
-- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom right of
-  the parent pages, the login page and the kids' screens (next to the padlock). No database changes.
+- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom of
+  Settings (under "Logga ut"), on the login page and on the kids' screens (next to the padlock). No database changes.
 - **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.
 - **No needless scrolling (branch claude/project-thread-tg48uf):** pages that fit on the screen
   do not scroll, and no page can be pulled past its top or bottom. Tapping the open
   tab scrolls to the top. No database changes.
+- **Coin sound (branch claude/project-thread-l40nai):** "Klar!" in the kids' view plays an own retro
+  coin sound (`src/lib/coinSound.ts`), not a copy of a game's. No database changes.
 - **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera
   uppgifter is gone; tasks are added with "Lägg till" next to each child. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'

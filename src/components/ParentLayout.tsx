@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { usePendingInstances } from '../data/tasks.ts'
 import { setBadge } from '../lib/push.ts'
 import Icon, { type IconName } from './Icon.tsx'
@@ -22,9 +22,11 @@ export default function ParentLayout() {
     if (pending) setBadge(pendingCount)
   }, [pending, pendingCount])
 
+  const { pathname } = useLocation()
+
   return (
-    <div className="min-h-screen bg-paper">
-      <main className="mx-auto max-w-2xl px-5 pt-5 pb-28">
+    <div className="min-h-page bg-paper">
+      <main className="mx-auto max-w-2xl px-5 pt-5 pb-22">
         <Outlet />
       </main>
       <nav
@@ -37,6 +39,15 @@ export default function ParentLayout() {
               <NavLink
                 to={tab.to}
                 end={tab.end}
+                onClick={(event) => {
+                  if (pathname === tab.to) {
+                    // Keep the open page as it is (the chosen week, for example).
+                    event.preventDefault()
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  } else {
+                    window.scrollTo(0, 0)
+                  }
+                }}
                 className={({ isActive }) =>
                   `flex min-h-13 flex-col items-center gap-1 text-xs leading-tight ${
                     isActive ? 'font-bold text-sage' : 'font-medium text-muted'

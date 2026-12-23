@@ -8,7 +8,7 @@ export default function KidMain({ theme, children }: { theme: KidTheme | null; c
   const christmas = theme === 'christmas'
   useKidBackground(christmas ? KID_WINTER : KID_CREAM)
   return (
-    <main className={`flex min-h-screen flex-col font-kid text-kid-ink ${christmas ? 'bg-kid-winter' : 'bg-kid-cream'}`}>
+    <main className={`flex min-h-page flex-col font-kid text-kid-ink ${christmas ? 'bg-kid-winter' : 'bg-kid-cream'}`}>
       {christmas && <LightString />}
       {children}
       {christmas && (

@@ -19,7 +19,7 @@ export default function KidCelebration({
 }) {
   useKidBackground(KID_SKY)
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-kid-sky p-5 font-kid text-kid-ink">
+    <main className="relative flex min-h-page items-center justify-center overflow-hidden bg-kid-sky p-5 font-kid text-kid-ink">
       <Confetti />
       {theme === 'christmas' && (
         <>

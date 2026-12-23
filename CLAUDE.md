@@ -61,6 +61,7 @@ src/
   pages/                One component per page (auth/, settings/, recipes/, plan/,
                         shopping/, tasks/, kid/)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
+  lib/coinSound.ts      Retro coin sound (Web Audio, no file) for the kids' "Klar!" button
   lib/errors.ts         Translates errors to Swedish messages
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
@@ -338,6 +339,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.
+- **Coin sound (branch claude/project-thread-l40nai):** "Klar!" in the kids' view plays an own retro
+  coin sound (`src/lib/coinSound.ts`), not a copy of a game's. No database changes.
 - **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera
   uppgifter is gone; tasks are added with "Lägg till" next to each child. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'

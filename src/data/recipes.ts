@@ -77,7 +77,7 @@ export function useRecipeImageUrls(paths: (string | null)[]) {
 }
 
 /**
- * Updates the list on Google Drive of link recipes without an image. Runs in the
+ * Updates the list on Google Drive of recipes without an image. Runs in the
  * background: saving a recipe must work without Drive, and "Hämta nya recept"
  * writes the same list and shows any problem.
  */

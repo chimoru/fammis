@@ -4,7 +4,7 @@ Den här guiden kopplar Fammis till en mapp på din Google Drive. Sedan kan du:
 
 - **Hämta nya recept:** recept som en AI-assistent har sparat som `.json`-filer (med bild) i mappen läses in som utkast.
 - **Spara länkar till Instagram-recept:** länken läggs till i filen `new-instagram-links.txt`, som AI-assistenten sedan gör recept av.
-- **Få bilder till recept från länkar:** recept som saknar bild listas i filen `missing-images.txt`. AI-assistenten skapar bilderna, och Fammis kopplar dem till recepten.
+- **Få bilder till recept:** recept som saknar bild, även egna, listas i filen `missing-images.txt`. AI-assistenten skapar bilderna, och Fammis kopplar dem till recepten.
 
 Det tar ungefär **15–20 minuter** och är **gratis**. Du behöver inget betalkort.
 

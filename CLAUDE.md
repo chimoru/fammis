@@ -193,12 +193,12 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   home indicator and overscroll areas match it. Points are called "stjärnor" for kids. The celebration shows
   once per child and week (localStorage `fammis.celebrated.<member>.<week>`).
 - **Kid theme:** `households.kid_theme` (null = normal look, `christmas`) is a seasonal theme for
-  the kids' screens, switched in Settings ("Jultema för barnen") for the whole household.
+  the kids' screens, chosen in Settings ("Tema för barnvy", a select menu) for the whole household.
   `KidMain` (the frame of every kid screen) draws the background, lights, ground and snowfall
   from `components/kid/christmas.tsx`; `kid-profiles` returns `theme` for the profile picker,
   where nobody is signed in. Decorations are `aria-hidden` and `pointer-events-none`, and stand
   still with "reduce motion". A new theme = a value in the check constraint (migration),
-  `KidTheme` and its drawing in `KidMain`.
+  `KidTheme`, an option in the menu and its drawing in `KidMain`.
 - **Avatars:** `members.avatar` holds a pixel-art key (`src/data/avatars.ts`, same list as
   the column's check constraint); `MemberAvatar` falls back to `avatar_emoji`, then the
   initial. Children change their own picture and colour only through `set_my_avatar()`.
@@ -311,7 +311,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   pixel-art pot. `generate-icons.mjs` draws an SVG and renders it with `@resvg/resvg-js` (dev
   dependency). iPhones show it after the app is re-added to the home screen. No database
   changes.
-- **Christmas theme (branch claude/project-thread-maxb1e):** `households.kid_theme` with a switch
+- **Christmas theme (branch claude/project-thread-maxb1e):** `households.kid_theme` with a menu
   in Settings; snowfall, snow and lights on the kids' screens. `kid-profiles` returns the theme.
   RLS tests: 299 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'

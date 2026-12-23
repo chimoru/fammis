@@ -1,5 +1,5 @@
 import { format, isSameDay } from 'date-fns'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
@@ -13,12 +13,14 @@ import {
   useCreateShoppingListFromWeek,
   useMealPlan,
   useSetMealPlanEntry,
+  useSwapMealPlanDays,
 } from '../../data/mealPlan.ts'
 import { useMe } from '../../data/members.ts'
 import { useRecipeImageUrls } from '../../data/recipes.ts'
 import { useShoppingLists } from '../../data/shopping.ts'
 import type { MealPlanEntryWithRecipe } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { useDragToSwap, type DragState } from '../../lib/useDragToSwap.ts'
 import {
   dayLabel,
   fromDateKey,
@@ -47,6 +49,9 @@ export default function WeekPlanPage() {
   const createList = useCreateShoppingListFromWeek()
   const [pickingDate, setPickingDate] = useState<string | null>(null)
   const setEntry = useSetMealPlanEntry()
+  const swapDays = useSwapMealPlanDays()
+  const listRef = useRef<HTMLUListElement>(null)
+  const { drag, startPress } = useDragToSwap(listRef, (from, to) => swapDays.mutate({ weekStart, from, to }))
 
   const { data: imageUrls } = useRecipeImageUrls(entries?.map((e) => e.recipe?.image_path ?? null) ?? [])
 
@@ -74,9 +79,10 @@ export default function WeekPlanPage() {
       {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
       <ErrorText>{setEntry.error && errorMessage(setEntry.error)}</ErrorText>
+      <ErrorText>{swapDays.error && errorMessage(swapDays.error)}</ErrorText>
 
       {entries && (
-        <ul className="flex flex-col gap-2.5">
+        <ul ref={listRef} className="flex flex-col gap-2.5">
           {weekDays(monday).map((day) => {
             const date = toDateKey(day)
             const entry = entries.find((e) => e.date === date)
@@ -90,10 +96,15 @@ export default function WeekPlanPage() {
                 entry={entry}
                 imageUrl={imagePath ? imageUrls?.get(imagePath) : undefined}
                 onPickRecipe={() => setPickingDate(date)}
+                drag={drag}
+                onPress={(event) => startPress(event, date)}
               />
             )
           })}
         </ul>
+      )}
+      {entries && entries.length > 0 && (
+        <p className="mt-3 text-center text-sm text-muted">Håll in en middag och dra den för att byta dag.</p>
       )}
 
       <div className="mt-4 flex flex-col gap-2">
@@ -134,6 +145,8 @@ function DayCard({
   entry,
   imageUrl,
   onPickRecipe,
+  drag,
+  onPress,
 }: {
   date: string
   day: Date
@@ -141,6 +154,8 @@ function DayCard({
   entry: MealPlanEntryWithRecipe | undefined
   imageUrl: string | undefined
   onPickRecipe: () => void
+  drag: DragState | null
+  onPress: (event: PointerEvent) => void
 }) {
   const { data: me } = useMe()
   const setEntry = useSetMealPlanEntry()
@@ -193,10 +208,25 @@ function DayCard({
     </span>
   )
 
+  // While dragging, the dinners move and the weekdays stay where they are.
+  const held = drag?.from === date
+  const swapping = !held && drag?.to === date
+  const contentClass = held
+    ? 'relative z-20 scale-[1.03] rounded-2xl bg-white shadow-lift'
+    : drag
+      ? `transition-transform duration-200 motion-reduce:transition-none ${swapping ? 'relative z-10' : ''}`
+      : ''
+  const contentStyle: CSSProperties | undefined = held
+    ? { translate: `0 ${drag.offset}px` }
+    : swapping
+      ? { transform: `translateY(${drag.swapOffset}px)` }
+      : undefined
+  const targetRing = drag?.to === date ? 'ring-2 ring-sage' : ''
+
   const stepButton = 'flex h-11 w-11 items-center justify-center rounded-xl bg-white text-sage disabled:opacity-50'
 
   return (
-    <li>
+    <li data-drag-key={date}>
       {editingText ? (
         <form onSubmit={saveText} className="flex flex-col gap-2 rounded-3xl bg-white p-2.5 shadow-card">
           <div className="flex items-center gap-2.5">
@@ -221,10 +251,13 @@ function DayCard({
           </div>
         </form>
       ) : entry && (recipe || entry.free_text) ? (
-        <div className="flex items-center gap-2.5 rounded-3xl bg-white py-2.5 pr-1 pl-2.5 shadow-card">
+        <div
+          onPointerDown={(e) => !(e.target as Element).closest('button') && onPress(e)}
+          className={`hold-to-drag flex items-center gap-2.5 rounded-3xl bg-white py-2.5 pr-1 pl-2.5 shadow-card ${targetRing}`}
+        >
           {dayBadge}
           {recipe ? (
-            <Link to={`/recept/${recipe.id}`} className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Link to={`/recept/${recipe.id}`} style={contentStyle} className={`flex min-w-0 flex-1 items-center gap-2.5 ${contentClass}`}>
               <RecipeImage url={imageUrl} title="" shape="h-14 w-14" className="shrink-0 rounded-xl" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 leading-tight font-semibold">{recipe.title}</span>
@@ -235,7 +268,12 @@ function DayCard({
               </span>
             </Link>
           ) : (
-            <span className="min-w-0 flex-1 leading-tight font-semibold break-words">{entry.free_text}</span>
+            <span
+              style={contentStyle}
+              className={`flex min-h-14 min-w-0 flex-1 items-center leading-tight font-semibold ${contentClass} ${held ? 'px-3' : ''}`}
+            >
+              <span className="min-w-0 break-words">{entry.free_text}</span>
+            </span>
           )}
           <button
             type="button"
@@ -248,14 +286,16 @@ function DayCard({
           </button>
         </div>
       ) : (
-        <div className="flex items-center gap-2.5 rounded-3xl border-[1.5px] border-dashed border-line-strong p-2.5">
+        <div className={`flex items-center gap-2.5 rounded-3xl border-[1.5px] border-dashed border-line-strong p-2.5 ${targetRing}`}>
           {dayBadge}
-          <Button type="button" variant="soft" className="flex-1 px-2! text-[15px]" onClick={onPickRecipe} disabled={busy}>
-            Välj recept
-          </Button>
-          <Button type="button" variant="secondary" className="flex-1 px-2! text-[15px]" onClick={startEditingText} disabled={busy}>
-            Skriv fritt
-          </Button>
+          <div style={contentStyle} className={`flex min-w-0 flex-1 gap-2.5 ${contentClass}`}>
+            <Button type="button" variant="soft" className="flex-1 px-2! text-[15px]" onClick={onPickRecipe} disabled={busy}>
+              Välj recept
+            </Button>
+            <Button type="button" variant="secondary" className="flex-1 px-2! text-[15px]" onClick={startEditingText} disabled={busy}>
+              Skriv fritt
+            </Button>
+          </div>
         </div>
       )}
 

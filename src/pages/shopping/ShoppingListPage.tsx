@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
+import Sheet from '../../components/Sheet.tsx'
 import { Button, Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { usePantryStaples } from '../../data/pantry.ts'
 import {
@@ -12,10 +13,12 @@ import {
   useShoppingListRealtime,
   useToggleItem,
 } from '../../data/shopping.ts'
+import { groupByCategory } from '../../data/shoppingCategories.ts'
 import { normalizeName } from '../../data/shoppingList.ts'
 import type { ShoppingListItem } from '../../data/types.ts'
 import { formatAmount } from '../../data/units.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { dayLabel, fromDateKey } from '../../lib/week.ts'
 
 export default function ShoppingListPage() {
   const { id } = useParams()
@@ -26,6 +29,7 @@ export default function ShoppingListPage() {
   const toggle = useToggleItem(id ?? '')
   const deleteItem = useDeleteItem()
   const deleteList = useDeleteList()
+  const [recipesFor, setRecipesFor] = useState<ShoppingListItem | null>(null)
 
   if (isLoading) return <p className="text-muted">Laddar …</p>
   if (error) return <ErrorText>{errorMessage(error)}</ErrorText>
@@ -59,6 +63,7 @@ export default function ShoppingListPage() {
       item={item}
       onToggle={() => toggle.mutate({ id: item.id, checked: !item.checked })}
       onDelete={item.source === 'manual' ? () => deleteItem.mutate(item.id) : undefined}
+      onShowRecipes={item.used_in?.length ? () => setRecipesFor(item) : undefined}
     />
   )
 
@@ -87,12 +92,17 @@ export default function ShoppingListPage() {
         }
       />
 
-      <Card className="divide-y divide-line">
-        {toBuy.length === 0 && (
-          <p className="px-4 py-3 text-muted">{items.length ? 'Allt är avbockat!' : 'Listan är tom.'}</p>
-        )}
-        {toBuy.map(row)}
-      </Card>
+      {toBuy.length === 0 && (
+        <Card className="px-4 py-3 text-muted">{items.length ? 'Allt är avbockat!' : 'Listan är tom.'}</Card>
+      )}
+      <div className="flex flex-col gap-4">
+        {groupByCategory(toBuy).map((group) => (
+          <div key={group.key}>
+            <h2 className="mb-1.5 px-1 font-bold tracking-tight">{group.label}</h2>
+            <Card className="divide-y divide-line">{group.items.map(row)}</Card>
+          </div>
+        ))}
+      </div>
 
       {bought.length > 0 && (
         <>
@@ -124,7 +134,37 @@ export default function ShoppingListPage() {
           Ta bort listan
         </Button>
       </div>
+
+      {recipesFor && <ItemRecipesSheet item={recipesFor} onClose={() => setRecipesFor(null)} />}
     </>
+  )
+}
+
+/** "2 dl", or an empty string without an amount. */
+function amountLabel({ amount, unit }: { amount: number | null; unit: string | null }): string {
+  return [formatAmount(amount), unit].filter(Boolean).join(' ')
+}
+
+/** Which dinners the item is for, and how much each of them needs. */
+function ItemRecipesSheet({ item, onClose }: { item: ShoppingListItem; onClose: () => void }) {
+  return (
+    <Sheet title={item.name} onClose={onClose}>
+      <p className="-mt-2 text-[15px] text-muted">Används till</p>
+      <ul className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto">
+        {item.used_in?.map((use, index) => (
+          <li key={index}>
+            <Link to={`/recept/${use.recipe_id}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-paper py-2.5 pr-3 pl-4">
+              <span className="min-w-0 flex-1">
+                <span className="block leading-tight font-semibold break-words">{use.title}</span>
+                <span className="mt-0.5 block text-sm text-muted first-letter:uppercase">{dayLabel(fromDateKey(use.date))}</span>
+              </span>
+              <span className="shrink-0 text-[15px] text-muted tabular-nums">{amountLabel(use)}</span>
+              <Icon name="chevronRight" size={18} className="text-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   )
 }
 
@@ -132,12 +172,14 @@ function ItemRow({
   item,
   onToggle,
   onDelete,
+  onShowRecipes,
 }: {
   item: ShoppingListItem
   onToggle: () => void
   onDelete?: () => void
+  onShowRecipes?: () => void
 }) {
-  const amount = [formatAmount(item.amount), item.unit].filter(Boolean).join(' ')
+  const amount = amountLabel(item)
   return (
     <div className="flex items-center">
       <button
@@ -160,6 +202,11 @@ function ItemRow({
         </span>
         {amount && <span className="shrink-0 text-[15px] text-muted tabular-nums">{amount}</span>}
       </button>
+      {onShowRecipes && (
+        <button type="button" onClick={onShowRecipes} className="mr-1 flex h-11 w-11 shrink-0 items-center justify-center text-sage" aria-label={`Visa recept för ${item.name}`}>
+          <Icon name="book" size={20} />
+        </button>
+      )}
       {onDelete && (
         <button type="button" onClick={onDelete} className="flex h-11 w-11 shrink-0 items-center justify-center text-muted" aria-label={`Ta bort ${item.name}`}>
           <Icon name="close" size={18} />

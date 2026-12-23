@@ -71,8 +71,11 @@ export function useClearMealPlanEntry() {
 }
 
 interface PlannedRow {
+  date: string
   servings: number | null
   recipe: {
+    id: string
+    title: string
     servings: number | null
     recipe_ingredients: PlannedDinner['ingredients']
   } | null
@@ -88,15 +91,19 @@ export function useCreateShoppingListFromWeek() {
     mutationFn: async (input: { weekStart: string; title: string }) => {
       const { data, error } = await supabase
         .from('meal_plan_entries')
-        .select('servings, recipe:recipes(servings, recipe_ingredients(amount, unit, name, note))')
+        .select('date, servings, recipe:recipes(id, title, servings, recipe_ingredients(amount, unit, name, note))')
         .gte('date', input.weekStart)
         .lte('date', weekEnd(input.weekStart))
         .not('recipe_id', 'is', null)
+        .order('date')
       if (error) throw error
 
       const dinners: PlannedDinner[] = (data as unknown as PlannedRow[])
         .filter((row) => row.recipe)
         .map((row) => ({
+          date: row.date,
+          recipeId: row.recipe!.id,
+          recipeTitle: row.recipe!.title,
           servings: row.servings,
           recipeServings: row.recipe!.servings,
           ingredients: row.recipe!.recipe_ingredients,

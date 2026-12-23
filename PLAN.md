@@ -112,7 +112,7 @@ meal_plan_entries   id, household_id, date, recipe_id (null), free_text (null),
                     servings, UNIQUE(household_id, date)   ← bara middag
 
 shopping_lists      id, household_id, week_start (date), title
-shopping_list_items id, list_id, name, amount, unit, note, checked,
+shopping_list_items id, list_id, name, amount, unit, note, checked, used_in,
                     source ('plan'|'manual'), position
 
 tasks               id, household_id, member_id, title, emoji, points,
@@ -214,6 +214,8 @@ Skapa hjälpfunktioner (security definer, `stable`):
   - Olika familjer slås inte ihop. Till exempel blir "2 st lök" och "200 g lök" två rader.
   - Rader utan mängd listas utan mängd.
   - **Basvaror** (`pantry_staples`) läggs i en hopfälld sektion, "Basvaror – har du hemma?", längst ner.
+- **Varorna sorteras efter sort** (frukt och grönt, kött och chark, mejeri och ägg, kryddor osv.) i samma ordning som i en butik. Okända varor hamnar under "Övrigt".
+- En knapp till höger om varan visar **vilka recept den ska användas till**, med dag och mängd.
 - Varor kan bockas av och man kan lägga till egna varor.
 - **Synkas i realtid** mellan föräldrarna via Supabase Realtime.
 - Basvarorna hanteras under Inställningar. Föreslå några standardvaror: salt, peppar, vatten, olja, socker.

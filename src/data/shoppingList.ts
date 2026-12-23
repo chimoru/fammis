@@ -5,6 +5,9 @@
 //   weight (g, kg); show the result in a sensible unit
 // - different families are never merged ("2 st lök" and "200 g lök" stay apart)
 // - rows without an amount are listed without an amount
+// - each item remembers which dinners it is for (used_in)
+
+import type { ShoppingItemUse } from './types.ts'
 
 export interface PlannedIngredient {
   amount: number | null
@@ -14,6 +17,10 @@ export interface PlannedIngredient {
 }
 
 export interface PlannedDinner {
+  /** "yyyy-MM-dd" */
+  date: string
+  recipeId: string
+  recipeTitle: string
   /** Servings planned for the day (null = the recipe's own servings). */
   servings: number | null
   recipeServings: number | null
@@ -25,6 +32,7 @@ export interface ShoppingItemInput {
   amount: number | null
   unit: string | null
   note: string | null
+  used_in: ShoppingItemUse[]
 }
 
 const VOLUME_ML: Record<string, number> = { krm: 1, tsk: 5, msk: 15, ml: 1, dl: 100, l: 1000 }
@@ -41,6 +49,7 @@ interface Group {
   units: Set<string>
   unitLabel: string | null
   notes: string[]
+  uses: ShoppingItemUse[]
 }
 
 export function normalizeName(name: string): string {
@@ -84,6 +93,7 @@ export function buildShoppingItems(dinners: PlannedDinner[]): ShoppingItemInput[
           units: new Set(),
           unitLabel: family === 'other' ? (ingredient.unit?.trim() ?? null) : null,
           notes: [],
+          uses: [],
         }
         groups.set(key, group)
       }
@@ -91,6 +101,7 @@ export function buildShoppingItems(dinners: PlannedDinner[]): ShoppingItemInput[
       if (unit) group.units.add(unit)
       const note = ingredient.note?.trim()
       if (note && !group.notes.includes(note)) group.notes.push(note)
+      addUse(group.uses, dinner, ingredient, factor)
     }
   }
 
@@ -102,9 +113,22 @@ export function buildShoppingItems(dinners: PlannedDinner[]): ShoppingItemInput[
         amount,
         unit,
         note: group.notes.length ? group.notes.join(', ') : null,
+        used_in: group.uses,
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'sv'))
+}
+
+/** Adds a dinner to an item, or to its amount if the recipe lists the ingredient twice. */
+function addUse(uses: ShoppingItemUse[], dinner: PlannedDinner, ingredient: PlannedIngredient, factor: number) {
+  const amount = ingredient.amount === null ? null : round(ingredient.amount * factor)
+  const unit = ingredient.unit?.trim() || null
+  const same = uses.find((use) => use.date === dinner.date && use.unit === unit)
+  if (!same) {
+    uses.push({ recipe_id: dinner.recipeId, title: dinner.recipeTitle, date: dinner.date, amount, unit })
+  } else if (amount !== null) {
+    same.amount = round((same.amount ?? 0) + amount)
+  }
 }
 
 function displayAmount(group: Group): { amount: number | null; unit: string | null } {

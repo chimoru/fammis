@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { usePendingInstances } from '../data/tasks.ts'
 import { setBadge } from '../lib/push.ts'
 import Icon, { type IconName } from './Icon.tsx'
@@ -22,7 +22,20 @@ export default function ParentLayout() {
     if (pending) setBadge(pendingCount)
   }, [pending, pendingCount])
 
+  // A new page opens from the top; otherwise it would keep the previous page's scroll
+  // position. When the user swipes back, the browser restores the position itself, which is
+  // right for lists, but a recipe always starts from the top.
   const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+  const shownPath = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (shownPath.current === pathname) return
+    shownPath.current = pathname
+    const isRecipe = pathname.startsWith('/recept/')
+    // Remembered by the browser for this entry in the history only.
+    window.history.scrollRestoration = isRecipe ? 'manual' : 'auto'
+    if (isRecipe || navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigationType])
 
   return (
     <div className="min-h-page bg-paper">
@@ -40,13 +53,11 @@ export default function ParentLayout() {
                 to={tab.to}
                 end={tab.end}
                 onClick={(event) => {
-                  if (pathname === tab.to) {
-                    // Keep the open page as it is (the chosen week, for example).
-                    event.preventDefault()
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  } else {
-                    window.scrollTo(0, 0)
-                  }
+                  // Already on this page: scroll to the top and keep the page as it is
+                  // (the chosen week, for example).
+                  if (pathname !== tab.to) return
+                  event.preventDefault()
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
                 className={({ isActive }) =>
                   `flex min-h-13 flex-col items-center gap-1 text-xs leading-tight ${

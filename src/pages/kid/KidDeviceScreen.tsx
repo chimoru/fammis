@@ -6,9 +6,10 @@ import MemberAvatar from '../../components/MemberAvatar.tsx'
 import StarIcon from '../../components/kid/StarIcon.tsx'
 import { FullScreenLoader } from '../../components/ui.tsx'
 import { fetchKidProfiles, kidSignIn, type KidProfile } from '../../data/kids.ts'
+import type { KidTheme } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
-import { KID_CREAM, useKidBackground } from '../../components/kid/useKidBackground.ts'
+import KidMain from '../../components/kid/KidMain.tsx'
 
 // Shown on a kids' device when nobody is signed in.
 //   single-child device: signs the child in automatically
@@ -74,6 +75,7 @@ function ProfilePicker() {
     return (
       <PinPad
         profile={selected}
+        theme={data?.theme ?? null}
         onBack={() => {
           setSelected(null)
           refetch()
@@ -83,7 +85,7 @@ function ProfilePicker() {
   }
 
   return (
-    <KidScreen>
+    <KidScreen theme={data?.theme}>
       <div className="flex flex-col items-center gap-2 text-center">
         <StarIcon size={80} />
         <h1 className="text-5xl font-bold sm:text-6xl">Vem är du?</h1>
@@ -131,7 +133,7 @@ function ProfilePicker() {
 
 const KEY_COLORS = ['#FFC53D', '#FF8A3D', '#5AB2FF', '#3DBE6E', '#B79CFF', '#FF8FB1', '#FFC53D', '#5AB2FF', '#3DBE6E']
 
-function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }) {
+function PinPad({ profile, theme, onBack }: { profile: KidProfile; theme: KidTheme | null; onBack: () => void }) {
   const { kidDevice } = useAuth()
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
@@ -173,7 +175,7 @@ function PinPad({ profile, onBack }: { profile: KidProfile; onBack: () => void }
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
 
   return (
-    <KidScreen>
+    <KidScreen theme={theme}>
       <button
         type="button"
         onClick={onBack}
@@ -233,17 +235,16 @@ function BigButton({ onClick, children }: { onClick: () => void; children: React
 }
 
 /** Full-screen layout for the kids' screens, with a discreet adult login link. */
-function KidScreen({ children }: { children: ReactNode }) {
+function KidScreen({ theme = null, children }: { theme?: KidTheme | null; children: ReactNode }) {
   const { setAdultLogin } = useAuth()
-  useKidBackground(KID_CREAM)
   return (
-    <main className="min-h-screen bg-kid-cream font-kid text-kid-ink">
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6">
+    <KidMain theme={theme}>
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 p-6">
         {children}
-        <button type="button" onClick={() => setAdultLogin(true)} className="mt-6 min-h-11 text-base text-[#6B7591] underline">
+        <button type="button" onClick={() => setAdultLogin(true)} className="mt-6 min-h-11 text-base text-kid-muted underline">
           Vuxen? Logga in här
         </button>
       </div>
-    </main>
+    </KidMain>
   )
 }

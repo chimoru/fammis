@@ -16,4 +16,5 @@ export function useKidBackground(color: string) {
 }
 
 export const KID_CREAM = '#fff6e0'
+export const KID_WINTER = '#b9daf5'
 export const KID_SKY = '#2b5fd9'

@@ -2,9 +2,13 @@
 
 export type MemberRole = 'parent' | 'child'
 
+/** Seasonal look of the kids' screens. */
+export type KidTheme = 'christmas'
+
 export interface Household {
   id: string
   name: string
+  kid_theme: KidTheme | null
   created_at: string
 }
 

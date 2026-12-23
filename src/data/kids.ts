@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { KidDeviceMode } from '../auth/kidDevice.ts'
 import { callFunction } from '../lib/functions.ts'
 import { supabase } from '../lib/supabase.ts'
+import type { KidTheme } from './types.ts'
 
 export interface KidLoginStatus {
   member_id: string
@@ -103,7 +104,7 @@ export function registerKidDevice(input: { mode: KidDeviceMode; memberId?: strin
 }
 
 export function fetchKidProfiles(deviceToken: string) {
-  return callFunction<{ mode: KidDeviceMode; device_name: string; profiles: KidProfile[] }>(
+  return callFunction<{ mode: KidDeviceMode; device_name: string; theme: KidTheme | null; profiles: KidProfile[] }>(
     'kid-profiles',
     { device_token: deviceToken },
   )

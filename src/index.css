@@ -57,6 +57,7 @@
   --color-kid-berry-light: #ffe0ea;
   --color-kid-purple: #5b2fc9;
   --color-kid-lilac: #ede6ff;
+  --color-kid-winter: #b9daf5;
 }
 
 @utility kid-sticker {
@@ -85,11 +86,36 @@
   25% { transform: translateX(-10px); }
   75% { transform: translateX(10px); }
 }
+/* Christmas theme (components/kid/christmas.tsx). */
+@keyframes kid-snow-fall {
+  0% { transform: translate(0, -20px); }
+  25% { transform: translate(14px, 25vh); }
+  50% { transform: translate(-6px, 50vh); }
+  75% { transform: translate(12px, 75vh); }
+  100% { transform: translate(0, 105vh); }
+}
+@keyframes kid-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 0.1; }
+}
+.kid-snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background-color: #fff;
+  box-shadow: 0 0 0 1px rgb(120 165 210 / 0.35);
+  animation: kid-snow-fall linear infinite;
+}
+.kid-twinkle { opacity: 0.35; animation: kid-twinkle 1.4s ease-in-out infinite alternate; }
+/* Reaches under the home indicator, so no strip of sky shows below the snow. */
+.kid-snow-ground { margin-bottom: calc(-1 * env(safe-area-inset-bottom)); }
+
 .kid-pop { animation: kid-pop 0.35s ease-out; }
 .kid-bounce { animation: kid-bounce 0.9s ease-in-out infinite alternate; }
 .kid-shake { animation: kid-shake 0.3s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) {
-  .kid-pop, .kid-bounce, .kid-shake { animation: none; }
+  .kid-pop, .kid-bounce, .kid-shake, .kid-twinkle { animation: none; }
+  .kid-snowfall { display: none; }
 }
 
 /* Respect the iPhone notch / home indicator when running full screen. */

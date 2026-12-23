@@ -40,6 +40,13 @@ export default {
       const { data, error } = await query;
       if (error) throw error;
 
+      // Only decoration, so a failure here must not stop the children from signing in.
+      const { data: household } = await admin
+        .from("households")
+        .select("kid_theme")
+        .eq("id", device.household_id)
+        .maybeSingle();
+
       const now = Date.now();
       const profiles = (data as unknown as ChildRow[])
         // Shared devices only list children who have a PIN.
@@ -59,6 +66,7 @@ export default {
       return Response.json({
         mode: device.member_id ? "single" : "shared",
         device_name: device.name,
+        theme: household?.kid_theme ?? null,
         profiles,
       });
     } catch (error) {

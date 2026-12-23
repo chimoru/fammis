@@ -10,7 +10,7 @@ import {
   PushPermissionError,
   pushSupported,
 } from '../lib/push.ts'
-import { Card, ErrorText, IconTile } from './ui.tsx'
+import { Card, ErrorText, IconTile, Switch } from './ui.tsx'
 
 type State = 'loading' | 'not-installed' | 'unsupported' | 'blocked' | 'off' | 'on'
 
@@ -83,19 +83,7 @@ export default function NotificationsCard() {
           <p className="text-sm text-muted">{STATE_TEXT[state]}</p>
         </div>
         {(state === 'on' || state === 'off') && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={state === 'on'}
-            aria-label="Notiser"
-            onClick={state === 'on' ? turnOff : turnOn}
-            disabled={busy}
-            className="flex min-h-11 shrink-0 items-center disabled:opacity-50"
-          >
-            <span className={`flex h-8 w-13.5 rounded-full p-0.75 transition ${state === 'on' ? 'justify-end bg-sage' : 'bg-line-strong'}`}>
-              <span className="h-6.5 w-6.5 rounded-full bg-white shadow-card" />
-            </span>
-          </button>
+          <Switch label="Notiser" checked={state === 'on'} onChange={state === 'on' ? turnOff : turnOn} disabled={busy} />
         )}
       </div>
       {state === 'not-installed' && (

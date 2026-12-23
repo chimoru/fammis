@@ -4,26 +4,27 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/authContext.ts'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
+import { SnowCap } from '../../components/kid/christmas.tsx'
 import KidCelebration from '../../components/kid/KidCelebration.tsx'
+import KidMain from '../../components/kid/KidMain.tsx'
 import StarIcon from '../../components/kid/StarIcon.tsx'
 import StarJar from '../../components/kid/StarJar.tsx'
 import { ErrorText, FullScreenLoader } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings } from '../../data/allowance.ts'
 import { fetchKidProfiles } from '../../data/kids.ts'
 import { useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/tasks.ts'
-import type { Member, TaskInstanceWithTask } from '../../data/types.ts'
+import type { MemberWithHousehold, TaskInstanceWithTask } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
 import { supabase } from '../../lib/supabase.ts'
 import { mondayOf, toDateKey, weekDays, weekNumber } from '../../lib/week.ts'
-import { KID_CREAM, useKidBackground } from '../../components/kid/useKidBackground.ts'
 import KidAvatarPicker from './KidAvatarPicker.tsx'
 
 const TILE_COLORS = ['#FFE08A', '#CDEBFF', '#FFD3E0', '#D6F5E0', '#E4DAFF', '#FFE0C2']
 
 // The child's page ("Stjärnjakten"): this week's tasks, "Veckans uppdrag" and
 // the allowance as a jar of stars. Points are called stars here.
-export default function KidHomePage({ me }: { me: Member }) {
+export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
   const [today] = useState(() => new Date())
   const todayKey = toDateKey(today)
   const monday = mondayOf(today)
@@ -35,7 +36,8 @@ export default function KidHomePage({ me }: { me: Member }) {
   const { data: settingsMap } = useAllowanceSettings()
   const settings = settingsMap?.get(me.id)
   useSignOutIfDeviceRevoked()
-  useKidBackground(KID_CREAM)
+  const theme = me.household.kid_theme
+  const christmas = theme === 'christmas'
 
   const celebrationKey = `fammis.celebrated.${me.id}.${weekStart}`
   const [celebrated, setCelebrated] = useState(() => localStorage.getItem(celebrationKey) === '1')
@@ -57,6 +59,7 @@ export default function KidHomePage({ me }: { me: Member }) {
         points={approved}
         goal={settings.points_goal}
         amount={formatKr(settings.weekly_amount)}
+        theme={theme}
         onClose={() => {
           localStorage.setItem(celebrationKey, '1')
           setCelebrated(true)
@@ -66,8 +69,8 @@ export default function KidHomePage({ me }: { me: Member }) {
   }
 
   return (
-    <main className="min-h-screen bg-kid-cream font-kid text-kid-ink">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 pb-10 sm:p-8">
+    <KidMain theme={theme}>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 pb-10 sm:p-8">
         <header className="flex items-center gap-4">
           <button
             type="button"
@@ -91,9 +94,10 @@ export default function KidHomePage({ me }: { me: Member }) {
           </div>
         </header>
 
-        <section aria-label="Veckans stjärnburk" className="kid-sticker flex items-center gap-5 rounded-[36px] bg-white p-5 sm:gap-8 sm:p-7">
+        <section aria-label="Veckans stjärnburk" className="kid-sticker relative flex items-center gap-5 rounded-[36px] bg-white p-5 sm:gap-8 sm:p-7">
+          {christmas && <SnowCap />}
           <div className="w-24 shrink-0 sm:w-44">
-            <StarJar approved={approved} pending={pending} goal={goal ?? Math.max(approved + pending, 1)} />
+            <StarJar approved={approved} pending={pending} goal={goal ?? Math.max(approved + pending, 1)} christmas={christmas} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <p className="flex flex-wrap items-baseline gap-x-3">
@@ -159,12 +163,13 @@ export default function KidHomePage({ me }: { me: Member }) {
             <p className="rounded-3xl border-4 border-dashed border-[#D9DEEA] bg-white p-5 text-xl text-kid-muted">Inga uppgifter den här dagen.</p>
           )}
           {dayItems.map((instance, i) => (
-            <KidTaskCard key={instance.id} instance={instance} open={instance.due_date === todayKey} todayKey={todayKey} tile={TILE_COLORS[i % TILE_COLORS.length]} />
+            <KidTaskCard key={instance.id} instance={instance} open={instance.due_date === todayKey} todayKey={todayKey} tile={TILE_COLORS[i % TILE_COLORS.length]} snow={christmas} flipSnow={i % 2 === 0} />
           ))}
         </section>
 
         {weekly.length > 0 && (
-          <section className="kid-sticker flex flex-col gap-4 rounded-[36px] bg-kid-lilac p-5 sm:p-6">
+          <section className="kid-sticker relative flex flex-col gap-4 rounded-[36px] bg-kid-lilac p-5 sm:p-6">
+            {christmas && <SnowCap />}
             <div className="flex flex-wrap items-center gap-3">
               <FlagIcon />
               <h2 className="flex-1 text-3xl font-bold">Veckans uppdrag</h2>
@@ -178,7 +183,7 @@ export default function KidHomePage({ me }: { me: Member }) {
 
         <KidFooter />
       </div>
-    </main>
+    </KidMain>
   )
 }
 
@@ -187,11 +192,16 @@ function KidTaskCard({
   open,
   todayKey,
   tile,
+  snow = false,
+  flipSnow = false,
 }: {
   instance: TaskInstanceWithTask
   open: boolean
   todayKey: string
   tile: string
+  /** Christmas theme: snow on the card's top edge. */
+  snow?: boolean
+  flipSnow?: boolean
 }) {
   const complete = useCompleteTask()
   const undo = useUndoComplete()
@@ -203,10 +213,11 @@ function KidTaskCard({
 
   return (
     <div
-      className={`kid-sticker flex flex-wrap items-center gap-3 rounded-[30px] p-4 sm:flex-nowrap sm:gap-5 sm:p-5 ${
+      className={`kid-sticker relative flex flex-wrap items-center gap-3 rounded-[30px] p-4 sm:flex-nowrap sm:gap-5 sm:p-5 ${
         status === 'approved' ? 'bg-[#FFF7D6]' : status === 'pending' ? 'bg-[#FFFDF3]' : 'bg-white'
       }`}
     >
+      {snow && <SnowCap flip={flipSnow} />}
       <span
         className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-kid-ink sm:h-20 sm:w-20 sm:rounded-3xl"
         style={{ backgroundColor: tile }}
@@ -310,7 +321,7 @@ function KidFooter() {
             await supabase.auth.signOut()
             setAdultLogin(true)
           }}
-          className="min-h-11 text-base text-[#6B7591] underline"
+          className="min-h-11 text-base text-kid-muted underline"
         >
           Vuxen? Logga in här
         </button>

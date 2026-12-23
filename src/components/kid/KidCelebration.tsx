@@ -1,3 +1,5 @@
+import type { KidTheme } from '../../data/types.ts'
+import { LightString, Snowfall } from './christmas.tsx'
 import { STAR_PATH } from './StarIcon.tsx'
 import { KID_SKY, useKidBackground } from './useKidBackground.ts'
 
@@ -6,17 +8,27 @@ export default function KidCelebration({
   points,
   goal,
   amount,
+  theme,
   onClose,
 }: {
   points: number
   goal: number
   amount: string
+  theme: KidTheme | null
   onClose: () => void
 }) {
   useKidBackground(KID_SKY)
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-kid-sky p-5 font-kid text-kid-ink">
       <Confetti />
+      {theme === 'christmas' && (
+        <>
+          <div className="absolute inset-x-0 top-0">
+            <LightString />
+          </div>
+          <Snowfall />
+        </>
+      )}
       <div className="relative flex w-full max-w-2xl flex-col items-center gap-4 rounded-[48px] border-[6px] border-kid-ink bg-kid-cream p-6 text-center sm:gap-5 shadow-[0_12px_0_rgb(15_25_60/0.35)] sm:p-12">
         <svg className="kid-bounce h-auto w-32 sm:w-48" viewBox="0 0 180 260" role="img" aria-label="Stjärnburken är full">
           <rect x="22" y="58" width="136" height="186" rx="34" fill="#FFC53D" />

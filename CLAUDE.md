@@ -345,6 +345,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **No needless scrolling (branch claude/project-thread-tg48uf):** pages that fit on the screen
   do not scroll, and no page can be pulled past its top or bottom. Tapping the open
   tab scrolls to the top. No database changes.
+- **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera
+  uppgifter is gone; tasks are added with "Lägg till" next to each child. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

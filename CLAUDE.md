@@ -66,6 +66,7 @@ src/
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
   lib/version.ts        App version ("v27") = run number of the Pages deploy workflow
+  lib/viewportFix.ts    Workaround for the iPhone bug that leaves the tab bar too high
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
   sw.ts                 Service worker: app shell precache, push → notification + badge
   lib/push.ts           Web Push subscribe/unsubscribe, setBadge()
@@ -336,6 +337,10 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   changes.
 - **App version (branch claude/project-thread-fti0dr):** small version number at the bottom of
   Settings (under "Logga ut"), on the login page and on the kids' screens (next to the padlock). No database changes.
+- **Tab bar moved up (branch claude/project-thread-dvjgwd):** `startViewportFix()` nudges the page
+  by 1px when iOS leaves the visible area out of step after the keyboard closes. Not reproduced
+  on a device. If it comes back: let an inner element scroll instead of the page, with the tab
+  bar in normal flow. No database changes.
 - **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.

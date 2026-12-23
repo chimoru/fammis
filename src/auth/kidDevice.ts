@@ -26,7 +26,7 @@ export function writeKidDevice(device: KidDevice | null): void {
   else localStorage.removeItem(KID_DEVICE_KEY)
 }
 
-/** An adult tapped "Vuxen? Logga in" on a kids' device (this tab only). */
+/** An adult passed the question in AdultGate on a kids' device (this tab only). */
 export function readAdultLogin(): boolean {
   return sessionStorage.getItem(ADULT_LOGIN_KEY) === '1'
 }

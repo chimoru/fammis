@@ -75,7 +75,7 @@ Kallas "Barnens enhet" i appen, eftersom det kan vara en iPad eller en telefon. 
 - **Ett barns enhet:** föräldern väljer vilket barn. Appen öppnas direkt på barnets sida, utan profilväljare och utan PIN-kod. Enhetstokenen är kopplad till just det barnet (`kid_devices.member_id`) och är det som skyddar. Ingen "Byt profil".
 - **Delad enhet:** profilväljare och PIN-kod enligt stegen nedan.
 
-Barnet förblir inloggat tills någon trycker på "Byt profil" eller enheten återkallas. På barnens skärmar finns en diskret länk, "Vuxen? Logga in här", för föräldrar.
+Barnet förblir inloggat tills någon trycker på "Byt profil" eller enheten återkallas. På barnens skärmar finns ett litet, diskret hänglås för föräldrar. Det leder till inloggningen först efter en multiplikationsfråga, så att barnen inte hamnar där av misstag.
 
 1. En förälder loggar in på enheten och väljer **"Gör till barnens enhet"** under Inställningar, och väljer läge.
 2. Edge Function `kid-device-register` skapar en slumpad enhetstoken. Tokenen sparas i enhetens localStorage och som hash i tabellen `kid_devices`. Föräldern loggas sedan ut.

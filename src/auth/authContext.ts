@@ -12,7 +12,7 @@ export interface AuthState {
   /** Set when this device is a kids' device (token in localStorage). */
   kidDevice: KidDevice | null
   setKidDevice: (device: KidDevice | null) => void
-  /** An adult chose "Vuxen? Logga in" on a kids' device. */
+  /** An adult passed the question in AdultGate on a kids' device. */
   adultLogin: boolean
   setAdultLogin: (value: boolean) => void
 }

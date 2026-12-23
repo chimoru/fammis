@@ -4,8 +4,9 @@ import Icon, { type IconName } from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import NotificationsCard from '../../components/NotificationsCard.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
-import { Button, Card, ErrorText, IconTile, Switch } from '../../components/ui.tsx'
+import { Button, Card, ErrorText, IconTile } from '../../components/ui.tsx'
 import { useMe, useMembers, useSetKidTheme } from '../../data/members.ts'
+import type { KidTheme } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { signOut } from '../../lib/supabase.ts'
 
@@ -63,22 +64,25 @@ function KidThemeCard() {
   const { data: me } = useMe()
   const setTheme = useSetKidTheme()
   if (!me) return null
-  const on = me.household.kid_theme === 'christmas'
+  const theme = setTheme.isPending ? setTheme.variables.theme : me.household.kid_theme
 
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-3.5">
         <IconTile name="snowflake" />
-        <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">Jultema för barnen</h2>
-          <p className="text-sm text-muted">Snö och ljusslingor på barnens skärmar</p>
-        </div>
-        <Switch
-          label="Jultema för barnen"
-          checked={on}
-          onChange={() => setTheme.mutate({ householdId: me.household_id, theme: on ? null : 'christmas' })}
+        <label htmlFor="kid-theme" className="min-w-0 flex-1 font-semibold">
+          Tema för barnvy
+        </label>
+        <select
+          id="kid-theme"
+          className="field shrink-0"
+          value={theme ?? ''}
+          onChange={(e) => setTheme.mutate({ householdId: me.household_id, theme: (e.target.value || null) as KidTheme | null })}
           disabled={setTheme.isPending}
-        />
+        >
+          <option value="">Inget tema</option>
+          <option value="christmas">Jul/vinter</option>
+        </select>
       </div>
       <ErrorText>{setTheme.error && errorMessage(setTheme.error)}</ErrorText>
     </Card>

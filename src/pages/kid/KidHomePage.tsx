@@ -312,7 +312,8 @@ function KidFooter() {
       )}
       <AdultGate
         onPass={async () => {
-          await supabase.auth.signOut()
+          // Only this device: the child stays signed in on others.
+          await supabase.auth.signOut({ scope: 'local' })
           // Without a registered kids' device, signing out already shows the login page.
           if (kidDevice) setAdultLogin(true)
         }}

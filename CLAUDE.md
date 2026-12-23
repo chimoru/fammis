@@ -213,7 +213,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `KidMain` (the frame of every kid screen) draws the background, lights, ground and snowfall
   from `components/kid/christmas.tsx`; `kid-profiles` returns `theme` for the profile picker,
   where nobody is signed in. Decorations are `aria-hidden` and `pointer-events-none`, and stand
-  still with "reduce motion". A new theme = a value in the check constraint (migration),
+  still with "reduce motion". The snow ground lies behind the content, so it never makes a page longer. A new theme = a value in the check constraint (migration),
   `KidTheme`, an option in the menu and its drawing in `KidMain`.
 - **Avatars:** `members.avatar` holds a pixel-art key (`src/data/avatars.ts`, same list as
   the column's check constraint); `MemberAvatar` falls back to `avatar_emoji`, then the
@@ -350,7 +350,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   `shopping_item_recipes`). RLS tests: 305 cases.
 - **No needless scrolling (branch claude/project-thread-tg48uf):** pages that fit on the screen
   do not scroll, and no page can be pulled past its top or bottom. Tapping the open
-  tab scrolls to the top. No database changes.
+  tab scrolls to the top. No database changes. Follow-up: the winter theme's snow
+  ground no longer adds height to the kids' pages.
 - **Coin sound (branch claude/project-thread-l40nai):** "Klar!" in the kids' view plays an own retro
   coin sound (`src/lib/coinSound.ts`), not a copy of a game's. No database changes.
 - **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera

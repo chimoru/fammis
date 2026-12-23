@@ -108,7 +108,7 @@
 }
 .kid-twinkle { opacity: 0.35; animation: kid-twinkle 1.4s ease-in-out infinite alternate; }
 /* Reaches under the home indicator, so no strip of sky shows below the snow. */
-.kid-snow-ground { margin-bottom: calc(-1 * env(safe-area-inset-bottom)); }
+.kid-snow-ground { bottom: calc(-1 * env(safe-area-inset-bottom)); }
 
 .kid-pop { animation: kid-pop 0.35s ease-out; }
 .kid-bounce { animation: kid-bounce 0.9s ease-in-out infinite alternate; }

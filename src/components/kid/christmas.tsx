@@ -87,16 +87,17 @@ export function SnowCap({ flip = false }: { flip?: boolean }) {
   )
 }
 
-/** Snowdrifts with spruces and a snowman at the bottom of the page. */
+/** Snowdrifts with spruces and a snowman at the bottom of the page, behind the content, so
+    they never make the page longer. */
 export function SnowGround() {
   return (
-    <div aria-hidden="true" className="kid-snow-ground pointer-events-none relative mt-auto h-44 w-full shrink-0 overflow-hidden">
+    <div aria-hidden="true" className="kid-snow-ground pointer-events-none absolute inset-x-0 -z-10 h-44 overflow-hidden">
       <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-28 w-full">
         <path d="M0 50C200 0 420 20 640 48s400 20 560-22v94H0z" fill="#E4F1FC" />
       </svg>
       <Spruce className="absolute bottom-12 left-[5%] h-28" />
       <Spruce className="absolute bottom-10 left-[calc(5%+4rem)] h-20" />
-      <Snowman className="absolute right-[8%] bottom-10 h-28" />
+      <Snowman className="absolute right-[27%] bottom-10 h-28" />
       <svg viewBox="0 0 1200 80" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-16 w-full">
         <path d="M0 24C180 50 380 4 620 24s420 24 580-8v64H0z" fill="#FFFFFF" />
       </svg>

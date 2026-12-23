@@ -333,8 +333,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   holding a link or a picture no longer opens the iPhone's preview and menu, and text can only be
   selected in form fields and in a recipe's ingredients and steps (`src/index.css`). No database
   changes.
-- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom right of
-  the parent pages, the login page and the kids' screens (next to the padlock). No database changes.
+- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom of
+  Settings (under "Logga ut"), on the login page and on the kids' screens (next to the padlock). No database changes.
 - **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.

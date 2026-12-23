@@ -341,6 +341,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   `shopping_item_recipes`). RLS tests: 305 cases.
 - **Coin sound (branch claude/project-thread-l40nai):** "Klar!" in the kids' view plays an own retro
   coin sound (`src/lib/coinSound.ts`), not a copy of a game's. No database changes.
+- **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera
+  uppgifter is gone; tasks are added with "Lägg till" next to each child. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

@@ -334,8 +334,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   holding a link or a picture no longer opens the iPhone's preview and menu, and text can only be
   selected in form fields and in a recipe's ingredients and steps (`src/index.css`). No database
   changes.
-- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom right of
-  the parent pages, the login page and the kids' screens (next to the padlock). No database changes.
+- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom of
+  Settings (under "Logga ut"), on the login page and on the kids' screens (next to the padlock). No database changes.
 - **Tab bar moved up (branch claude/project-thread-dvjgwd):** `startViewportFix()` nudges the page
   by 1px when iOS leaves the visible area out of step after the keyboard closes. Not reproduced
   on a device. If it comes back: let an inner element scroll instead of the page, with the tab
@@ -343,6 +343,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.
+- **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera
+  uppgifter is gone; tasks are added with "Lägg till" next to each child. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

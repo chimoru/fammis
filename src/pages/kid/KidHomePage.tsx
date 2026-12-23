@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/authContext.ts'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { SnowCap } from '../../components/kid/christmas.tsx'
+import AdultGate from '../../components/kid/AdultGate.tsx'
 import KidCelebration from '../../components/kid/KidCelebration.tsx'
 import KidMain from '../../components/kid/KidMain.tsx'
 import StarIcon from '../../components/kid/StarIcon.tsx'
@@ -309,23 +310,13 @@ function KidFooter() {
           Byt profil
         </button>
       )}
-      {!kidDevice && (
-        <button type="button" onClick={() => supabase.auth.signOut()} className="min-h-11 text-base text-kid-muted underline">
-          Logga ut
-        </button>
-      )}
-      {kidDevice && (
-        <button
-          type="button"
-          onClick={async () => {
-            await supabase.auth.signOut()
-            setAdultLogin(true)
-          }}
-          className="min-h-11 text-base text-kid-muted underline"
-        >
-          Vuxen? Logga in här
-        </button>
-      )}
+      <AdultGate
+        onPass={async () => {
+          await supabase.auth.signOut()
+          // Without a registered kids' device, signing out already shows the login page.
+          if (kidDevice) setAdultLogin(true)
+        }}
+      />
     </footer>
   )
 }

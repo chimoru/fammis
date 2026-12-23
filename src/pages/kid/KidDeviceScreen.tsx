@@ -9,6 +9,7 @@ import { fetchKidProfiles, kidSignIn, type KidProfile } from '../../data/kids.ts
 import type { KidTheme } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
+import AdultGate from '../../components/kid/AdultGate.tsx'
 import KidMain from '../../components/kid/KidMain.tsx'
 
 // Shown on a kids' device when nobody is signed in.
@@ -234,16 +235,14 @@ function BigButton({ onClick, children }: { onClick: () => void; children: React
   )
 }
 
-/** Full-screen layout for the kids' screens, with a discreet adult login link. */
+/** Full-screen layout for the kids' screens, with a discreet way to the adult login. */
 function KidScreen({ theme = null, children }: { theme?: KidTheme | null; children: ReactNode }) {
   const { setAdultLogin } = useAuth()
   return (
     <KidMain theme={theme}>
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 p-6">
         {children}
-        <button type="button" onClick={() => setAdultLogin(true)} className="mt-6 min-h-11 text-base text-kid-muted underline">
-          Vuxen? Logga in här
-        </button>
+        <AdultGate onPass={() => setAdultLogin(true)} />
       </div>
     </KidMain>
   )

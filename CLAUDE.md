@@ -192,6 +192,9 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   StarIcon, KidCelebration). Every kid screen uses `KidMain` (or calls `useKidBackground()`) so the status bar,
   home indicator and overscroll areas match it. Points are called "stjärnor" for kids. The celebration shows
   once per child and week (localStorage `fammis.celebrated.<member>.<week>`).
+- **Adult login from the kids' screens:** `AdultGate` (small padlock, bottom right) asks a
+  multiplication question (6–9 × 6–9, new one after a wrong answer) before it leads to the login
+  page. It prevents accidents and is not a security boundary; the parent still signs in.
 - **Kid theme:** `households.kid_theme` (null = normal look, `christmas`) is a seasonal theme for
   the kids' screens, chosen in Settings ("Tema för barnvy", a select menu) for the whole household.
   `KidMain` (the frame of every kid screen) draws the background, lights, ground and snowfall
@@ -314,6 +317,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Christmas theme (branch claude/project-thread-maxb1e):** `households.kid_theme` with a menu
   in Settings; snowfall, snow and lights on the kids' screens. `kid-profiles` returns the theme.
   RLS tests: 299 cases.
+- **Adult gate (branch claude/project-thread-i21z7u):** `AdultGate` replaces "Vuxen? Logga in här"
+  and the child's "Logga ut" link. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

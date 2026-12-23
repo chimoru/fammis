@@ -20,6 +20,7 @@
   --color-danger: #a8322f;
   --color-danger-soft: #fbe9e7;
   --shadow-card: 0 1px 2px rgb(31 42 68 / 0.05), 0 6px 20px rgb(31 42 68 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(31 42 68 / 0.1), 0 12px 28px rgb(31 42 68 / 0.22);
 }
 
 /* Text fields and select menus. Width is set where they are used. */
@@ -155,6 +156,18 @@ body {
   textarea {
     -webkit-user-select: text;
     user-select: text;
+  }
+}
+
+/* A row that is held and dragged (lib/useDragToSwap.ts), also in a browser tab. */
+@utility hold-to-drag {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  & a,
+  & img {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
   }
 }
 

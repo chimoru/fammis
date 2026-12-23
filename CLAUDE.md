@@ -120,6 +120,9 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   the fallback. The image is deleted before its recipe.
 - **Weekly plan:** one `meal_plan_entries` row per household and date (recipe *or* free
   text), upserted on `household_id,date`. Route `/veckoplan?vecka=<monday>`.
+  Press and hold a dinner and drag it to another day to swap the two days, or move it to an
+  empty day (`src/lib/useDragToSwap.ts`, `useSwapMealPlanDays`). A swap is one upsert of both
+  rows, so no dinner is lost halfway. Shopping lists already created are not changed.
 - **Shopping lists:** generated in the browser by `buildShoppingItems()` (scale by
   planned/recipe servings, merge by normalized name, convert within volume and weight,
   keep the unit when all rows share it) and saved with the `create_shopping_list()` RPC.
@@ -356,6 +359,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   coin sound (`src/lib/coinSound.ts`), not a copy of a game's. No database changes.
 - **One way to add a task (branch claude/project-thread-6vu0kg):** the "Ny" button on Hantera
   uppgifter is gone; tasks are added with "Lägg till" next to each child. No database changes.
+- **Swap days in the week plan (branch claude/project-thread-o8gq3e):** hold and drag a dinner to
+  another day. No database changes. RLS tests: 311 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

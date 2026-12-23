@@ -13,9 +13,10 @@ export interface DragState {
   to: string
   /** How far the held row has moved (px). */
   offset: number
-  /** How far the row it changes places with moves (px, 0 when over its own place). */
-  swapOffset: number
 }
+
+/** After a drop: how far from its place each row starts before it glides there (px). */
+export type Landing = Record<string, number>
 
 interface Row {
   key: string
@@ -26,10 +27,11 @@ interface Row {
 /**
  * Press and hold a row, then drag it onto another row to make them change places.
  * Rows are the elements with `data-drag-key` inside `listRef`. A quick swipe still
- * scrolls the page and a tap still opens links.
+ * scrolls the page and a tap still opens links. The other rows stay still until the drop.
  */
 export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (from: string, to: string) => void) {
   const [drag, setDrag] = useState<DragState | null>(null)
+  const [landing, setLanding] = useState<Landing>({})
   const stopRef = useRef<(() => void) | null>(null)
 
   // Leaving the page in the middle of a drag.
@@ -45,6 +47,8 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
     let y = startY
     let rows: Row[] = []
     let to = from
+    let offset = 0
+    let distance = 0
     let lifted = false
     let frame = 0
 
@@ -56,13 +60,10 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
       if (!own) return
       const target = rows.find((r) => pageY < r.bottom) ?? rows[rows.length - 1]
       to = target.key
-      setDrag({
-        from,
-        to,
-        // Never past the ends of the list, where the header or tab bar would hide it.
-        offset: Math.min(rows[rows.length - 1].bottom - own.bottom, Math.max(rows[0].top - own.top, pageY - startY - startScroll)),
-        swapOffset: center(own) - center(target),
-      })
+      distance = center(target) - center(own)
+      // Never past the ends of the list, where the header or tab bar would hide it.
+      offset = Math.min(rows[rows.length - 1].bottom - own.bottom, Math.max(rows[0].top - own.top, pageY - startY - startScroll))
+      setDrag({ from, to, offset })
     }
 
     function autoScroll() {
@@ -78,6 +79,7 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
 
     function lift() {
       lifted = true
+      setLanding({})
       rows = [...list!.querySelectorAll<HTMLElement>('[data-drag-key]')].map((el) => {
         const rect = el.getBoundingClientRect()
         return { key: el.dataset.dragKey!, top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY }
@@ -95,14 +97,21 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
 
     function onUp(e: PointerEvent) {
       if (e.pointerId !== pointerId) return
-      const swap = lifted && to !== from
-      if (lifted) {
+      if (!lifted) {
+        stop()
+      } else {
         // The click that follows must not open the recipe.
         window.addEventListener('click', blockClick, true)
         setTimeout(() => window.removeEventListener('click', blockClick, true), 50)
+        removeListeners()
+        if (to !== from) onSwap(from, to)
+        // Let the swapped rows reach the query cache first, or the old order would
+        // flash by for a moment.
+        setTimeout(() => {
+          setLanding(to === from ? { [from]: offset } : { [from]: distance, [to]: offset - distance })
+          setDrag(null)
+        })
       }
-      stop()
-      if (swap) onSwap(from, to)
     }
 
     function onCancel(e: PointerEvent) {
@@ -115,7 +124,7 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
       if (lifted && e.cancelable) e.preventDefault()
     }
 
-    function stop() {
+    function removeListeners() {
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onMove)
@@ -125,6 +134,10 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
       window.removeEventListener('contextmenu', prevent)
       window.removeEventListener('dragstart', prevent)
       stopRef.current = null
+    }
+
+    function stop() {
+      removeListeners()
       setDrag(null)
     }
 
@@ -139,7 +152,7 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
     stopRef.current = stop
   }
 
-  return { drag, startPress }
+  return { drag, landing, startPress }
 }
 
 function prevent(event: Event) {

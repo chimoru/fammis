@@ -122,7 +122,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   text), upserted on `household_id,date`. Route `/veckoplan?vecka=<monday>`.
   Press and hold a dinner and drag it to another day to swap the two days, or move it to an
   empty day (`src/lib/useDragToSwap.ts`, `useSwapMealPlanDays`). A swap is one upsert of both
-  rows, so no dinner is lost halfway. Shopping lists already created are not changed.
+  rows, so no dinner is lost halfway. The other days stay still until the drop. Shopping lists already created are not changed.
 - **Shopping lists:** generated in the browser by `buildShoppingItems()` (scale by
   planned/recipe servings, merge by normalized name, convert within volume and weight,
   keep the unit when all rows share it) and saved with the `create_shopping_list()` RPC.

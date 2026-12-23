@@ -51,7 +51,7 @@ export default function WeekPlanPage() {
   const setEntry = useSetMealPlanEntry()
   const swapDays = useSwapMealPlanDays()
   const listRef = useRef<HTMLUListElement>(null)
-  const { drag, startPress } = useDragToSwap(listRef, (from, to) => swapDays.mutate({ weekStart, from, to }))
+  const { drag, landing, startPress } = useDragToSwap(listRef, (from, to) => swapDays.mutate({ weekStart, from, to }))
 
   const { data: imageUrls } = useRecipeImageUrls(entries?.map((e) => e.recipe?.image_path ?? null) ?? [])
 
@@ -97,6 +97,7 @@ export default function WeekPlanPage() {
                 imageUrl={imagePath ? imageUrls?.get(imagePath) : undefined}
                 onPickRecipe={() => setPickingDate(date)}
                 drag={drag}
+                landFrom={landing[date]}
                 onPress={(event) => startPress(event, date)}
               />
             )
@@ -146,6 +147,7 @@ function DayCard({
   imageUrl,
   onPickRecipe,
   drag,
+  landFrom,
   onPress,
 }: {
   date: string
@@ -155,6 +157,8 @@ function DayCard({
   imageUrl: string | undefined
   onPickRecipe: () => void
   drag: DragState | null
+  /** Just dropped: where the dinner starts before it glides to this day (px). */
+  landFrom: number | undefined
   onPress: (event: PointerEvent) => void
 }) {
   const { data: me } = useMe()
@@ -210,16 +214,15 @@ function DayCard({
 
   // While dragging, the dinners move and the weekdays stay where they are.
   const held = drag?.from === date
-  const swapping = !held && drag?.to === date
   const contentClass = held
     ? 'relative z-20 scale-[1.03] rounded-2xl bg-white shadow-lift'
-    : drag
-      ? `transition-transform duration-200 motion-reduce:transition-none ${swapping ? 'relative z-10' : ''}`
+    : landFrom !== undefined
+      ? 'drag-land relative z-10'
       : ''
   const contentStyle: CSSProperties | undefined = held
     ? { translate: `0 ${drag.offset}px` }
-    : swapping
-      ? { transform: `translateY(${drag.swapOffset}px)` }
+    : landFrom !== undefined
+      ? ({ '--land-from': `${landFrom}px` } as CSSProperties)
       : undefined
   const targetRing = drag?.to === date ? 'ring-2 ring-sage' : ''
 

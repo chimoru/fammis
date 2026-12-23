@@ -171,6 +171,15 @@ body {
   }
 }
 
+/* A dropped dinner glides from where it was to its new day. */
+@keyframes drag-land {
+  from { translate: 0 var(--land-from); }
+}
+.drag-land { animation: drag-land 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .drag-land { animation: none; }
+}
+
 /* Pinned page header (components/PageHeader.tsx). It covers the page's top padding and
    the status bar area, so it does not move at all when the page scrolls. The content
    fades out under its bottom padding. */

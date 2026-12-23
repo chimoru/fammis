@@ -21,12 +21,7 @@ export default function ManageTasksPage() {
 
   return (
     <>
-      <PageHeader title="Hantera uppgifter" backTo="/uppgifter">
-        <Link to="/uppgifter/ny" className="flex min-h-11 items-center gap-1.5 rounded-2xl bg-sage pr-4 pl-3 font-semibold text-white">
-          <Icon name="plus" size={20} />
-          Ny
-        </Link>
-      </PageHeader>
+      <PageHeader title="Hantera uppgifter" backTo="/uppgifter" />
       {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{(error || setActive.error || deleteTask.error) && errorMessage(error ?? setActive.error ?? deleteTask.error)}</ErrorText>
 

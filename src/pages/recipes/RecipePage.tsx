@@ -118,7 +118,7 @@ export default function RecipePage() {
       {recipe.steps.length > 0 && (
         <section className="mt-3">
           <SectionTitle>Gör så här</SectionTitle>
-          <Card className="p-4.5">
+          <Card className="p-4.5 select-text">
             <ol className="flex flex-col gap-4">
               {recipe.steps.map((step, i) => (
                 <li key={i} className="flex gap-3">
@@ -183,7 +183,7 @@ function IngredientsSection({ ingredients }: { ingredients: RecipeIngredient[] }
   return (
     <section>
       <SectionTitle>Ingredienser</SectionTitle>
-      <Card className="px-4.5 py-1.5">
+      <Card className="px-4.5 py-1.5 select-text">
         {[...groups.entries()].map(([group, items]) =>
           items.length === 0 ? null : (
             <div key={group ?? ''}>

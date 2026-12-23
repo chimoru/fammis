@@ -127,14 +127,22 @@ body {
 }
 
 /* In the installed app, holding a link or a picture must not open the iPhone's preview
-   and menu, start a drag or select the text. */
+   and menu or start a drag, and text cannot be selected. Exceptions: form fields, and a
+   recipe's ingredients and steps (`select-text` in RecipePage.tsx). */
 @media (display-mode: standalone) {
   a,
   img {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
+  }
+  body {
     -webkit-user-select: none;
     user-select: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
 }
 

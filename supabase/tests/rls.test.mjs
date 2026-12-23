@@ -773,5 +773,22 @@ await expectOk('Its instances are gone', 'service_role', null,
   `select id from public.task_instances where task_id = '${delTask}'`, rows(0))
 report('Its points are gone from weekly_points', (await kid2Points()) === pointsBefore - 10, `before ${pointsBefore}, after ${await kid2Points()}`)
 
+console.log('\n--- Kid theme ---')
+const themeOf = async (id) => (await db.query(`select kid_theme from public.households where id = '${id}'`)).rows[0].kid_theme
+await expectOk('Parent switches the Christmas theme on', 'authenticated', uA,
+  `update public.households set kid_theme = 'christmas' where id = '${hA}'`, affected(1))
+await expectOk('Kid can read the theme', 'authenticated', uKid2,
+  `select kid_theme from public.households`, (r) => r.rows.length === 1 && r.rows[0].kid_theme === 'christmas')
+await expectOk('Kid cannot change the theme (0 rows)', 'authenticated', uKid2,
+  `update public.households set kid_theme = null where id = '${hA}'`, affected(0))
+await expectOk('Other household cannot change the theme (0 rows)', 'authenticated', uB,
+  `update public.households set kid_theme = null where id = '${hA}'`, affected(0))
+await expectError('Unknown theme is rejected', 'authenticated', uA,
+  `update public.households set kid_theme = 'halloween' where id = '${hA}'`)
+await expectError('anon cannot change the theme', 'anon', null, `update public.households set kid_theme = null`)
+report('Theme is still on, and only for that household', (await themeOf(hA)) === 'christmas' && (await themeOf(hB)) === null, '')
+await expectOk('Parent switches the theme off', 'authenticated', uA,
+  `update public.households set kid_theme = null where id = '${hA}'`, affected(1))
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

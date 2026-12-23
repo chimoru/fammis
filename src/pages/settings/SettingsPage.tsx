@@ -4,8 +4,9 @@ import Icon, { type IconName } from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import NotificationsCard from '../../components/NotificationsCard.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
-import { Button, Card, IconTile } from '../../components/ui.tsx'
-import { useMe, useMembers } from '../../data/members.ts'
+import { Button, Card, ErrorText, IconTile, Switch } from '../../components/ui.tsx'
+import { useMe, useMembers, useSetKidTheme } from '../../data/members.ts'
+import { errorMessage } from '../../lib/errors.ts'
 import { supabase } from '../../lib/supabase.ts'
 
 export default function SettingsPage() {
@@ -43,6 +44,8 @@ export default function SettingsPage() {
 
         <NotificationsCard />
 
+        <KidThemeCard />
+
         <Card>
           <p className="text-sm text-muted">Inloggad som</p>
           <p className="mb-3 font-semibold break-all text-ink">{session?.user.email}</p>
@@ -52,6 +55,33 @@ export default function SettingsPage() {
         </Card>
       </div>
     </>
+  )
+}
+
+/** Seasonal theme on the children's screens, for the whole household. */
+function KidThemeCard() {
+  const { data: me } = useMe()
+  const setTheme = useSetKidTheme()
+  if (!me) return null
+  const on = me.household.kid_theme === 'christmas'
+
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3.5">
+        <IconTile name="snowflake" />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">Jultema för barnen</h2>
+          <p className="text-sm text-muted">Snö och ljusslingor på barnens skärmar</p>
+        </div>
+        <Switch
+          label="Jultema för barnen"
+          checked={on}
+          onChange={() => setTheme.mutate({ householdId: me.household_id, theme: on ? null : 'christmas' })}
+          disabled={setTheme.isPending}
+        />
+      </div>
+      <ErrorText>{setTheme.error && errorMessage(setTheme.error)}</ErrorText>
+    </Card>
   )
 }
 

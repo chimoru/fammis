@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/authContext.ts'
 import { callFunction } from '../lib/functions.ts'
 import { appUrl, supabase } from '../lib/supabase.ts'
-import type { Member, MemberWithHousehold } from './types.ts'
+import type { KidTheme, Member, MemberWithHousehold } from './types.ts'
 
 const keys = {
   me: (userId: string | undefined) => ['me', userId] as const,
@@ -25,6 +25,8 @@ export function useMe() {
       if (error) throw error
       return data as MemberWithHousehold | null
     },
+    // A child's screen can stay open for days: pick up a theme change by itself.
+    refetchInterval: (query) => (query.state.data?.role === 'child' ? 60_000 : false),
   })
 }
 
@@ -126,6 +128,18 @@ export function useSetMyAvatar() {
   return useMutation({
     mutationFn: async (input: { avatar: string; color: string }) => {
       const { error } = await supabase.rpc('set_my_avatar', { p_avatar: input.avatar, p_color: input.color })
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/** Switch the seasonal theme on the kids' screens on or off (null = normal look). */
+export function useSetKidTheme() {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: async ({ householdId, theme }: { householdId: string; theme: KidTheme | null }) => {
+      const { error } = await supabase.from('households').update({ kid_theme: theme }).eq('id', householdId)
       if (error) throw error
     },
     onSuccess: invalidate,

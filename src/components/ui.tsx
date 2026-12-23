@@ -88,6 +88,35 @@ export function IconTile({ name }: { name: IconName }) {
   )
 }
 
+/** On/off switch for settings. */
+export function Switch({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string
+  checked: boolean
+  onChange: () => void
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      disabled={disabled}
+      className="flex min-h-11 shrink-0 items-center disabled:opacity-50"
+    >
+      <span className={`flex h-8 w-13.5 rounded-full p-0.75 transition ${checked ? 'justify-end bg-sage' : 'bg-line-strong'}`}>
+        <span className="h-6.5 w-6.5 rounded-full bg-white shadow-card" />
+      </span>
+    </button>
+  )
+}
+
 /** Centred message with an icon for lists without content. */
 export function EmptyState({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (

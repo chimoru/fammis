@@ -1,3 +1,4 @@
+import { JarDecorations } from './christmas.tsx'
 import { STAR_PATH } from './StarIcon.tsx'
 
 // The allowance meter as a jar of stars: approved points fill it (yellow),
@@ -6,10 +7,12 @@ export default function StarJar({
   approved,
   pending,
   goal,
+  christmas = false,
 }: {
   approved: number
   pending: number
   goal: number
+  christmas?: boolean
 }) {
   const inner = 186
   const bottom = 244
@@ -37,6 +40,7 @@ export default function StarJar({
       <rect x="40" y="80" width="12" height="120" rx="6" fill="#FFFFFF" opacity=".7" />
       <rect x="22" y="58" width="136" height="186" rx="34" fill="none" stroke="#1F2A44" strokeWidth="6" />
       <rect x="36" y="26" width="108" height="34" rx="12" fill="#FF8A3D" stroke="#1F2A44" strokeWidth="6" />
+      {christmas && <JarDecorations />}
     </svg>
   )
 }

@@ -3,21 +3,20 @@ import MemberAvatar from '../../components/MemberAvatar.tsx'
 import { ErrorText } from '../../components/ui.tsx'
 import { AVATAR_COLORS, AVATARS, avatarName, avatarUrl } from '../../data/avatars.ts'
 import { useSetMyAvatar } from '../../data/members.ts'
-import type { Member } from '../../data/types.ts'
+import type { MemberWithHousehold } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
-import { KID_CREAM, useKidBackground } from '../../components/kid/useKidBackground.ts'
+import KidMain from '../../components/kid/KidMain.tsx'
 
 // "Välj din bild": the child picks one of the pixel-art pictures and a colour.
 // It is saved on the child's member row, so the parents see it too.
-export default function KidAvatarPicker({ me, onDone }: { me: Member; onDone: () => void }) {
+export default function KidAvatarPicker({ me, onDone }: { me: MemberWithHousehold; onDone: () => void }) {
   const save = useSetMyAvatar()
-  useKidBackground(KID_CREAM)
   const [avatar, setAvatar] = useState<string>(me.avatar ?? 'fox')
   const [color, setColor] = useState<string>(me.color ?? AVATAR_COLORS[0].hex)
 
   return (
-    <main className="min-h-screen bg-kid-cream font-kid text-kid-ink">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 pb-10 sm:p-8">
+    <KidMain theme={me.household.kid_theme}>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 pb-10 sm:p-8">
         <header className="flex items-center gap-4">
           <button
             type="button"
@@ -89,6 +88,6 @@ export default function KidAvatarPicker({ me, onDone }: { me: Member; onDone: ()
           {save.isPending ? 'Sparar …' : 'Spara min bild'}
         </button>
       </div>
-    </main>
+    </KidMain>
   )
 }

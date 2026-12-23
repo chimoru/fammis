@@ -126,10 +126,11 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-/* In the installed app, holding a link inside the app must not open the iPhone's link
-   preview and menu, start a drag or select the text. External links keep the menu. */
+/* In the installed app, holding a link or a picture must not open the iPhone's preview
+   and menu, start a drag or select the text. */
 @media (display-mode: standalone) {
-  a:not([target="_blank"]) {
+  a,
+  img {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
     -webkit-user-select: none;

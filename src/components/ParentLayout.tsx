@@ -24,12 +24,12 @@ export default function ParentLayout() {
   }, [pending, pendingCount])
 
   return (
-    <div className="relative min-h-screen bg-paper">
-      <main className="mx-auto max-w-2xl px-5 pt-5 pb-32">
+    <div className="relative min-h-page bg-paper">
+      <main className="mx-auto max-w-2xl px-5 pt-5 pb-26">
         <Outlet />
       </main>
       {/* At the end of the page, just above the tab bar. */}
-      <p className="pointer-events-none absolute inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] mx-auto max-w-2xl px-5 text-right text-xs text-muted">
+      <p className="pointer-events-none absolute inset-x-0 bottom-19 mx-auto max-w-2xl px-5 text-right text-xs text-muted">
         {appVersion}
       </p>
       <nav

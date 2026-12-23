@@ -118,12 +118,24 @@
   .kid-snowfall { display: none; }
 }
 
+/* A page that fits on the screen does not move at all: iPhones otherwise let every page
+   be pulled past its ends ("rubber band"). Longer pages scroll as usual. */
+html {
+  overscroll-behavior-y: none;
+}
+
 /* Respect the iPhone notch / home indicator when running full screen. */
 body {
   background-color: var(--color-paper);
   color: var(--color-ink);
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* At least as tall as the visible screen. The body's safe-area padding is subtracted;
+   with 100vh, pages with little content could be scrolled by the height of that padding. */
+@utility min-h-page {
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
 /* In the installed app, holding a link or a picture must not open the iPhone's preview

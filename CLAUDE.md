@@ -193,6 +193,9 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   five tabs; Settings opens from the profile picture on the start page. Changes to a day in
   the week plan are made in a `Sheet` behind the three-dot button. `PageHeader` is pinned
   while the page scrolls; pass controls that must stay visible with it as `pinned`.
+- **Page height and scrolling:** full-height screens use the `min-h-page` utility, never
+  `min-h-screen`: 100vh ignores the body's safe-area padding and makes short pages scroll.
+  `overscroll-behavior-y: none` on `html` stops the "rubber band" at both ends of a page.
 - **Kids' design ("Stjärnjakten"):** kid screens use the Fredoka font (bundled via
   `@fontsource/fredoka`, precached), `kid-*` colours and the `kid-sticker` / `kid-press`
   utilities from `src/index.css`, and components in `src/components/kid/` (StarJar,
@@ -338,6 +341,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.
+- **No needless scrolling (branch claude/project-thread-tg48uf):** pages that fit on the screen
+  do not scroll, and no page can be pulled past its top or bottom. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

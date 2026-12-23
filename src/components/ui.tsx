@@ -130,7 +130,7 @@ export function EmptyState({ icon, children }: { icon: IconName; children: React
 
 export function FullScreenLoader() {
   return (
-    <div className="flex min-h-screen items-center justify-center" aria-label="Laddar">
+    <div className="flex min-h-page items-center justify-center" aria-label="Laddar">
       <div className="h-10 w-10 animate-spin rounded-full border-4 border-sage border-t-transparent" />
     </div>
   )
@@ -139,13 +139,13 @@ export function FullScreenLoader() {
 /** Centered single-column screen used for login and setup steps. */
 export function AuthScreen({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="relative mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
+    <main className="relative mx-auto flex min-h-page max-w-sm flex-col justify-center gap-6 p-6">
       <div className="text-center">
         <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="mx-auto h-20 w-20 rounded-3xl shadow-card" />
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink">{title}</h1>
       </div>
       {children}
-      <p className="absolute right-6 bottom-[max(0.5rem,env(safe-area-inset-bottom))] text-xs text-muted">{appVersion}</p>
+      <p className="absolute right-6 bottom-2 text-xs text-muted">{appVersion}</p>
     </main>
   )
 }

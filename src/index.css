@@ -126,6 +126,17 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* In the installed app, holding a link inside the app must not open the iPhone's link
+   preview and menu, start a drag or select the text. External links keep the menu. */
+@media (display-mode: standalone) {
+  a:not([target="_blank"]) {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 /* Pinned page header (components/PageHeader.tsx). It covers the page's top padding and
    the status bar area, so it does not move at all when the page scrolls. The content
    fades out under its bottom padding. */

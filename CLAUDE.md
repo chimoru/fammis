@@ -324,6 +324,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   failed sign-in every 15 s. No database changes.
 - **Adult gate (branch claude/project-thread-i21z7u):** `AdultGate` replaces "Vuxen? Logga in här"
   and the child's "Logga ut" link. No database changes.
+- **No link menu (branch claude/project-thread-l0lrus):** in the installed app, holding an
+  internal link no longer opens the iPhone's link preview (`src/index.css`). No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

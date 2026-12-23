@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { usePendingInstances } from '../data/tasks.ts'
 import { setBadge } from '../lib/push.ts'
+import { appVersion } from '../lib/version.ts'
 import Icon, { type IconName } from './Icon.tsx'
 
 // Settings has no tab: it is opened from the profile picture on the start page.
@@ -23,10 +24,14 @@ export default function ParentLayout() {
   }, [pending, pendingCount])
 
   return (
-    <div className="min-h-screen bg-paper">
-      <main className="mx-auto max-w-2xl px-5 pt-5 pb-28">
+    <div className="relative min-h-screen bg-paper">
+      <main className="mx-auto max-w-2xl px-5 pt-5 pb-32">
         <Outlet />
       </main>
+      {/* At the end of the page, just above the tab bar. */}
+      <p className="pointer-events-none absolute inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] mx-auto max-w-2xl px-5 text-right text-xs text-muted">
+        {appVersion}
+      </p>
       <nav
         aria-label="Huvudmeny"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"

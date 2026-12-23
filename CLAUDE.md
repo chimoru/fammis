@@ -64,6 +64,7 @@ src/
   lib/errors.ts         Translates errors to Swedish messages
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
+  lib/version.ts        App version ("v27") = run number of the Pages deploy workflow
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
   sw.ts                 Service worker: app shell precache, push → notification + badge
   lib/push.ts           Web Push subscribe/unsubscribe, setBadge()
@@ -328,6 +329,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   holding a link or a picture no longer opens the iPhone's preview and menu, and text can only be
   selected in form fields and in a recipe's ingredients and steps (`src/index.css`). No database
   changes.
+- **App version (branch claude/project-thread-fti0dr):** small version number at the bottom right of
+  the parent pages, the login page and the kids' screens (next to the padlock). No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

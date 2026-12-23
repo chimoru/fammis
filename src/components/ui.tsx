@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { appVersion } from '../lib/version.ts'
 import Icon, { type IconName } from './Icon.tsx'
 
 // Small shared building blocks for the parents' screens.
@@ -138,12 +139,13 @@ export function FullScreenLoader() {
 /** Centered single-column screen used for login and setup steps. */
 export function AuthScreen({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
+    <main className="relative mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
       <div className="text-center">
         <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="mx-auto h-20 w-20 rounded-3xl shadow-card" />
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink">{title}</h1>
       </div>
       {children}
+      <p className="absolute right-6 bottom-[max(0.5rem,env(safe-area-inset-bottom))] text-xs text-muted">{appVersion}</p>
     </main>
   )
 }

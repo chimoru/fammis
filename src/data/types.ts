@@ -124,6 +124,17 @@ export interface ShoppingList {
   created_at: string
 }
 
+/** A planned dinner that a shopping list item is for (copied when the list is created). */
+export interface ShoppingItemUse {
+  recipe_id: string
+  title: string
+  /** "yyyy-MM-dd" */
+  date: string
+  /** What this dinner needs, scaled to the planned servings. */
+  amount: number | null
+  unit: string | null
+}
+
 export interface ShoppingListItem {
   id: string
   list_id: string
@@ -134,6 +145,8 @@ export interface ShoppingListItem {
   checked: boolean
   source: 'plan' | 'manual'
   position: number
+  /** Null for own items and lists created before this was saved. */
+  used_in: ShoppingItemUse[] | null
   created_at: string
 }
 

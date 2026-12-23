@@ -382,6 +382,24 @@ const listA = (await expectOk('A creates shopping list via RPC', 'authenticated'
 await expectOk('List has 3 plan items in order', 'authenticated', uA,
   `select name, source, position from public.shopping_list_items where list_id = '${listA}' order by position`,
   (r) => r.rows.length === 3 && r.rows.every((x, i) => x.source === 'plan' && x.position === i) && r.rows[0].name === 'mjölk')
+const usedIn = [{ recipe_id: rA, title: 'Pannkakor', date: '2026-12-22', amount: 6, unit: 'dl' }]
+const usedList = (await expectOk('A creates a list with used_in', 'authenticated', uA,
+  `select public.create_shopping_list('2026-12-21', 'Med recept', '${JSON.stringify([
+    { name: 'mjölk', amount: 6, unit: 'dl', note: null, used_in: usedIn },
+    { name: 'salt', amount: null, unit: null, note: null, used_in: null },
+  ])}'::jsonb) as id`)).rows[0].id
+await expectOk('used_in is saved, null without recipes', 'authenticated', uA,
+  `select used_in from public.shopping_list_items where list_id = '${usedList}' order by position`,
+  (r) => r.rows.length === 2 && r.rows[0].used_in[0].title === 'Pannkakor' && r.rows[1].used_in === null)
+await expectOk('Items sent without used_in still work', 'authenticated', uA,
+  `select used_in from public.shopping_list_items where list_id = '${listA}'`,
+  (r) => r.rows.length === 3 && r.rows.every((x) => x.used_in === null))
+await expectError('used_in must be an array', 'authenticated', uA,
+  `insert into public.shopping_list_items (list_id, name, used_in) values ('${usedList}', 'x', '{}'::jsonb)`)
+await expectError('used_in cannot be changed', 'authenticated', uA,
+  `update public.shopping_list_items set used_in = null where list_id = '${usedList}'`)
+await expectOk('A deletes the list with used_in', 'authenticated', uA,
+  `delete from public.shopping_lists where id = '${usedList}'`, affected(1))
 await expectOk('A checks an item', 'authenticated', uA,
   `update public.shopping_list_items set checked = true where list_id = '${listA}' and name = 'ägg'`, affected(1))
 await expectOk('A adds own item', 'authenticated', uA,

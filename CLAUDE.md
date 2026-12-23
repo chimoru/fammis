@@ -55,7 +55,7 @@ src/
   data/                 Row types and TanStack Query hooks per table (members, recipes,
                         pantry, mealPlan, shopping, kids, tasks, allowance),
                         recipeJson.ts (appendix A parser),
-                        shoppingList.ts (list generation), units.ts, ratings.ts
+                        shoppingList.ts (list generation), shoppingCategories.ts, units.ts, ratings.ts
   components/           Shared UI (ui.tsx, Icon.tsx line icons, Sheet.tsx bottom sheet,
                         ParentLayout with tab bar, forms)
   pages/                One component per page (auth/, settings/, recipes/, plan/,
@@ -122,7 +122,11 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   planned/recipe servings, merge by normalized name, convert within volume and weight,
   keep the unit when all rows share it) and saved with the `create_shopping_list()` RPC.
   Pantry staples are matched by normalized name at display time and shown in a
-  collapsed section. `shopping_list_items` is in the `supabase_realtime` publication;
+  collapsed section. Items are grouped by store section when the list is shown:
+  `src/data/shoppingCategories.ts` finds the category from the Swedish name (nothing is
+  stored). An item in the wrong section = add or change a keyword there.
+  `shopping_list_items.used_in` is a copy of the dinners an item is for, made when the list
+  is created; the book button on a row shows it. `shopping_list_items` is in the `supabase_realtime` publication;
   the list page subscribes and refetches on any change.
 - **Kid login:** children have auth accounts with the made-up email
   `<member_id>@barn.fammis.invalid` and a random password (never shown). PIN hashes
@@ -331,6 +335,9 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   changes.
 - **App version (branch claude/project-thread-fti0dr):** small version number at the bottom right of
   the parent pages, the login page and the kids' screens (next to the padlock). No database changes.
+- **Shopping list sections (branch claude/project-thread-47cvpq):** items grouped by store
+  section, and a button per item that shows which recipes it is for (`used_in`, migration
+  `shopping_item_recipes`). RLS tests: 305 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

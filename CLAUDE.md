@@ -196,6 +196,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
 - **Page height and scrolling:** full-height screens use the `min-h-page` utility, never
   `min-h-screen`: 100vh ignores the body's safe-area padding and makes short pages scroll.
   `overscroll-behavior-y: none` on `html` stops the "rubber band" at both ends of a page.
+  A tapped tab always shows its page from the top, also when it is already open (ParentLayout).
 - **Kids' design ("Stjärnjakten"):** kid screens use the Fredoka font (bundled via
   `@fontsource/fredoka`, precached), `kid-*` colours and the `kid-sticker` / `kid-press`
   utilities from `src/index.css`, and components in `src/components/kid/` (StarJar,
@@ -342,7 +343,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   section, and a button per item that shows which recipes it is for (`used_in`, migration
   `shopping_item_recipes`). RLS tests: 305 cases.
 - **No needless scrolling (branch claude/project-thread-tg48uf):** pages that fit on the screen
-  do not scroll, and no page can be pulled past its top or bottom. No database changes.
+  do not scroll, and no page can be pulled past its top or bottom. Tapping the open
+  tab scrolls to the top. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

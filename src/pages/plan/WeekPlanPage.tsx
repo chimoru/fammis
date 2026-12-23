@@ -12,15 +12,15 @@ import {
   useClearMealPlanEntry,
   useCreateShoppingListFromWeek,
   useMealPlan,
+  useMoveMealPlanEntry,
   useSetMealPlanEntry,
-  useSwapMealPlanDays,
 } from '../../data/mealPlan.ts'
 import { useMe } from '../../data/members.ts'
 import { useRecipeImageUrls } from '../../data/recipes.ts'
 import { useShoppingLists } from '../../data/shopping.ts'
 import type { MealPlanEntryWithRecipe } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
-import { useDragToSwap, type DragState } from '../../lib/useDragToSwap.ts'
+import { useDragToMove, type DragState } from '../../lib/useDragToMove.ts'
 import {
   dayLabel,
   fromDateKey,
@@ -49,9 +49,9 @@ export default function WeekPlanPage() {
   const createList = useCreateShoppingListFromWeek()
   const [pickingDate, setPickingDate] = useState<string | null>(null)
   const setEntry = useSetMealPlanEntry()
-  const swapDays = useSwapMealPlanDays()
+  const moveEntry = useMoveMealPlanEntry()
   const listRef = useRef<HTMLUListElement>(null)
-  const { drag, landing, startPress } = useDragToSwap(listRef, (from, to) => swapDays.mutate({ weekStart, from, to }))
+  const { drag, landing, startPress } = useDragToMove(listRef, (from, to) => moveEntry.mutate({ weekStart, from, to }))
 
   const { data: imageUrls } = useRecipeImageUrls(entries?.map((e) => e.recipe?.image_path ?? null) ?? [])
 
@@ -79,7 +79,7 @@ export default function WeekPlanPage() {
       {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
       <ErrorText>{setEntry.error && errorMessage(setEntry.error)}</ErrorText>
-      <ErrorText>{swapDays.error && errorMessage(swapDays.error)}</ErrorText>
+      <ErrorText>{moveEntry.error && errorMessage(moveEntry.error)}</ErrorText>
 
       {entries && (
         <ul ref={listRef} className="flex flex-col gap-2.5">
@@ -104,7 +104,7 @@ export default function WeekPlanPage() {
           })}
         </ul>
       )}
-      {entries && entries.length > 0 && (
+      {entries?.some((e) => e.recipe_id || e.free_text) && (
         <p className="mt-3 text-center text-sm text-muted">Håll in en middag och dra den för att byta dag.</p>
       )}
 
@@ -216,11 +216,13 @@ function DayCard({
   const held = drag?.from === date
   const contentClass = held
     ? 'relative z-20 scale-[1.03] rounded-2xl bg-white shadow-lift'
-    : landFrom !== undefined
-      ? 'drag-land relative z-10'
-      : ''
-  const contentStyle: CSSProperties | undefined = held
-    ? { translate: `0 ${drag.offset}px` }
+    : drag
+      ? 'relative z-10 transition-[translate] duration-200 motion-reduce:transition-none'
+      : landFrom !== undefined
+        ? 'drag-land relative z-10'
+        : ''
+  const contentStyle: CSSProperties | undefined = drag
+    ? { translate: `0 ${drag.offsets[date] ?? 0}px` }
     : landFrom !== undefined
       ? ({ '--land-from': `${landFrom}px` } as CSSProperties)
       : undefined
@@ -260,7 +262,7 @@ function DayCard({
         >
           {dayBadge}
           {recipe ? (
-            <Link to={`/recept/${recipe.id}`} style={contentStyle} className={`flex min-w-0 flex-1 items-center gap-2.5 ${contentClass}`}>
+            <Link to={`/recept/${recipe.id}`} data-drag-content style={contentStyle} className={`flex min-w-0 flex-1 items-center gap-2.5 ${contentClass}`}>
               <RecipeImage url={imageUrl} title="" shape="h-14 w-14" className="shrink-0 rounded-xl" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 leading-tight font-semibold">{recipe.title}</span>
@@ -272,6 +274,7 @@ function DayCard({
             </Link>
           ) : (
             <span
+              data-drag-content
               style={contentStyle}
               className={`flex min-h-14 min-w-0 flex-1 items-center leading-tight font-semibold ${contentClass} ${held ? 'px-3' : ''}`}
             >
@@ -291,7 +294,7 @@ function DayCard({
       ) : (
         <div className={`flex items-center gap-2.5 rounded-3xl border-[1.5px] border-dashed border-line-strong p-2.5 ${targetRing}`}>
           {dayBadge}
-          <div style={contentStyle} className={`flex min-w-0 flex-1 gap-2.5 ${contentClass}`}>
+          <div data-drag-content style={contentStyle} className={`flex min-w-0 flex-1 gap-2.5 ${contentClass}`}>
             <Button type="button" variant="soft" className="flex-1 px-2! text-[15px]" onClick={onPickRecipe} disabled={busy}>
               Välj recept
             </Button>
@@ -344,7 +347,7 @@ function DayCard({
             type="button"
             variant="danger"
             disabled={busy}
-            onClick={() => clearEntry.mutate(entry.id, { onSuccess: () => setMenuOpen(false) })}
+            onClick={() => clearEntry.mutate(date, { onSuccess: () => setMenuOpen(false) })}
           >
             Rensa dagen
           </Button>

@@ -159,7 +159,7 @@ body {
   }
 }
 
-/* A row that is held and dragged (lib/useDragToSwap.ts), also in a browser tab. */
+/* A row that is held and dragged (lib/useDragToMove.ts), also in a browser tab. */
 @utility hold-to-drag {
   -webkit-user-select: none;
   user-select: none;

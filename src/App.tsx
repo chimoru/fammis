@@ -4,7 +4,7 @@ import ParentLayout from './components/ParentLayout.tsx'
 import { AuthScreen, Button, ErrorText, FullScreenLoader } from './components/ui.tsx'
 import { useMe } from './data/members.ts'
 import { errorMessage } from './lib/errors.ts'
-import { supabase } from './lib/supabase.ts'
+import { signOut } from './lib/supabase.ts'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.tsx'
 import LoginPage from './pages/auth/LoginPage.tsx'
 import SetPasswordPage from './pages/auth/SetPasswordPage.tsx'
@@ -59,12 +59,14 @@ function SignedInApp() {
 
   if (isLoading) return <FullScreenLoader />
 
-  if (error) {
+  // Only when there is nothing to show: a failed background refresh (a short network
+  // drop) must not replace the page with an error screen.
+  if (error && me === undefined) {
     return (
       <AuthScreen title="Något gick fel">
         <ErrorText>{errorMessage(error)}</ErrorText>
         <Button onClick={() => refetch()}>Försök igen</Button>
-        <Button variant="secondary" onClick={() => supabase.auth.signOut()}>
+        <Button variant="secondary" onClick={() => signOut()}>
           Logga ut
         </Button>
       </AuthScreen>

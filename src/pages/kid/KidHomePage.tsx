@@ -16,7 +16,7 @@ import { useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/t
 import type { MemberWithHousehold, TaskInstanceWithTask } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
-import { supabase } from '../../lib/supabase.ts'
+import { signOut, supabase } from '../../lib/supabase.ts'
 import { mondayOf, toDateKey, weekDays, weekNumber } from '../../lib/week.ts'
 import KidAvatarPicker from './KidAvatarPicker.tsx'
 
@@ -284,7 +284,7 @@ function useSignOutIfDeviceRevoked() {
     fetchKidProfiles(kidDevice.token).catch((error) => {
       if (error instanceof FunctionError && error.code === 'device_revoked') {
         setKidDevice(null)
-        supabase.auth.signOut()
+        signOut()
       }
     })
   }, [kidDevice, setKidDevice])
@@ -297,7 +297,7 @@ function KidFooter() {
       {kidDevice?.mode === 'shared' && (
         <button
           type="button"
-          onClick={() => supabase.auth.signOut()}
+          onClick={() => signOut()}
           className="kid-press flex min-h-14 items-center gap-2 rounded-2xl border-4 border-kid-ink bg-white px-6 text-xl font-semibold"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -310,7 +310,7 @@ function KidFooter() {
         </button>
       )}
       {!kidDevice && (
-        <button type="button" onClick={() => supabase.auth.signOut()} className="min-h-11 text-base text-kid-muted underline">
+        <button type="button" onClick={() => signOut()} className="min-h-11 text-base text-kid-muted underline">
           Logga ut
         </button>
       )}

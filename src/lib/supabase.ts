@@ -17,6 +17,14 @@ captureAuthRedirect()
 
 export const supabase = createClient(url, publishableKey)
 
+/**
+ * Signs out on this device only. supabase-js signs the user out on *all* devices
+ * by default, which would throw a child or parent out on their other devices.
+ */
+export function signOut() {
+  return supabase.auth.signOut({ scope: 'local' })
+}
+
 /** The app's own URL, used as redirect target in auth emails. */
 export function appUrl(): string {
   return new URL(import.meta.env.BASE_URL, window.location.origin).toString()

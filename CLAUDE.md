@@ -97,6 +97,8 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `src/auth/authRedirect.ts` reads the hash before the Supabase client is created:
   `type=invite|recovery` → the user must set a password; `error_code` → shown on the
   login page. Redirect target is `appUrl()` (must be in the Auth redirect allow list).
+- **Signing out:** always use `signOut()` from `src/lib/supabase.ts` (this device only). The
+  supabase-js default signs the user out on every device.
 - **Data access:** one hook module per table in `src/data/`. Row types are written by
   hand in `src/data/types.ts`.
 - **Edge Functions:** use `withSupabase({ auth: "user" })` from `@supabase/server`
@@ -314,6 +316,9 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Christmas theme (branch claude/project-thread-maxb1e):** `households.kid_theme` with a switch
   in Settings; snowfall, snow and lights on the kids' screens. `kid-profiles` returns the theme.
   RLS tests: 299 cases.
+- **No unwanted sign-outs (branch claude/project-thread-9e8xgy):** sign-out affects only the
+  current device, a failed background refresh keeps the page, and the kids' device retries a
+  failed sign-in every 15 s. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

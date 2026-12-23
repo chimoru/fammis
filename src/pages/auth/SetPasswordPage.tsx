@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/authContext.ts'
 import { AuthScreen, Button, ErrorText, TextField } from '../../components/ui.tsx'
 import { errorMessage } from '../../lib/errors.ts'
-import { supabase } from '../../lib/supabase.ts'
+import { signOut, supabase } from '../../lib/supabase.ts'
 
 const MIN_LENGTH = 8
 
@@ -58,7 +58,7 @@ export default function SetPasswordPage() {
         <Button type="submit" disabled={busy}>
           {busy ? 'Sparar …' : 'Spara lösenord'}
         </Button>
-        <Button type="button" variant="secondary" onClick={() => supabase.auth.signOut()}>
+        <Button type="button" variant="secondary" onClick={() => signOut()}>
           Avbryt och logga ut
         </Button>
       </form>

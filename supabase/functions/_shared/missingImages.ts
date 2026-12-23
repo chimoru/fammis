@@ -1,7 +1,7 @@
-// Images for recipes that were added from a link and have none. Fammis writes
-// these recipes to missing-images.txt in the Drive inbox folder; an AI assistant
-// creates each image and saves it in the same folder under the file name given
-// in the list; drive-import then attaches the image to the existing recipe.
+// Images for recipes that have none. Fammis writes these recipes to
+// missing-images.txt in the Drive inbox folder; an AI assistant creates each
+// image and saves it in the same folder under the file name given in the list;
+// drive-import then attaches the image to the existing recipe.
 //
 // The file is rewritten from the database every time, so it never holds
 // recipes that have been deleted or have got an image in some other way.
@@ -40,7 +40,7 @@ export function recipeKey(fileName: string): string | null {
 interface ListedRecipe {
   id: string;
   title: string;
-  source_url: string;
+  source_url: string | null;
   recipe_ingredients: { name: string; position: number }[];
 }
 
@@ -57,7 +57,7 @@ export function formatImageList(recipes: ListedRecipe[]): string {
       `Filnamn: ${imageFileName(recipe)}`,
       `Recept: ${oneLine(recipe.title)}`,
       ...(ingredients.length ? [`Ingredienser: ${ingredients.join(", ")}`] : []),
-      `Länk: ${oneLine(recipe.source_url)}`,
+      ...(recipe.source_url ? [`Länk: ${oneLine(recipe.source_url)}`] : []),
     ].join("\n") + "\n";
   });
   return `${intro}\n${entries.join("\n")}`;
@@ -80,7 +80,6 @@ export async function updateImageList(
     .select("id, title, source_url, recipe_ingredients(name, position)")
     .eq("household_id", householdId)
     .is("image_path", null)
-    .not("source_url", "is", null)
     .order("created_at");
   if (error) throw error;
 

@@ -1,5 +1,5 @@
 // update-image-list: rewrites missing-images.txt in the Drive inbox folder with
-// the recipes that came from a link and have no image (_shared/missingImages.ts).
+// the recipes that have no image (_shared/missingImages.ts).
 // The app calls it in the background after a recipe is saved or deleted.
 // Parents only.
 import "@supabase/functions-js/edge-runtime.d.ts";

@@ -178,7 +178,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `drive-import` (user or secret auth, max 20 files per run) logs every file in
   `drive_import_log` so nothing is imported twice even if a move fails.
   `save-recipe-link` appends "date · name · url" to `new-instagram-links.txt`.
-- **Images for link recipes:** recipes with a `source_url` but no `image_path` are listed in
+- **Images for recipes without one:** all recipes with no `image_path` are listed in
   `missing-images.txt` (created by the user) with the file name the image must have,
   `bild-<title>-<first 8 characters of the recipe id>.webp`. `_shared/missingImages.ts`
   rewrites the whole file from the database: `update-image-list` in the background after a
@@ -318,8 +318,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   changes; the kids' screens are unchanged.
 - **Task pictures (branch claude/project-thread-4imvod):** 16 own drawings replace the emojis
   in the task form, the parents' lists and the kids' view. No database changes.
-- **Images for link recipes (branch claude/project-thread-23o1wm):** `missing-images.txt`,
-  `update-image-list`, image attaching in `drive-import`. No database changes.
+- **Images for recipes without one (branch claude/project-thread-23o1wm):** `missing-images.txt`,
+  `update-image-list`, image attaching in `drive-import`. First only link recipes, then all. No database changes.
 - **Pinned page headers (branch claude/project-thread-6or22j):** `PageHeader` is sticky, with
   the recipe filters, week picker and shopping list progress/add field in it. No database
   changes.

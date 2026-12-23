@@ -67,7 +67,7 @@ src/
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
   sw.ts                 Service worker: app shell precache, push → notification + badge
   lib/push.ts           Web Push subscribe/unsubscribe, setBadge()
-public/                 favicon.svg, icons/ (pixel-art pot app icons), avatars/ (20 pixel-art
+public/                 favicon.svg, icons/ (app icons: four faces on coloured tiles), avatars/ (20 pixel-art
                         profile pictures)
 scripts/                generate-icons.mjs (npm run icons: app icons + favicon),
                         generate-avatars.py (draws public/avatars)
@@ -217,7 +217,7 @@ docs/                   google-drive-setup.md (user guide, Swedish)
 | `npm run build` | Type check + production build to `dist/` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | TypeScript only |
-| `npm run icons` | Regenerate the app icons and favicon (pixel-art pot) |
+| `npm run icons` | Regenerate the app icons and favicon (four faces, drawn as SVG in the script) |
 | `npm run test:db` | RLS tests on an in-memory Postgres (PGlite) |
 | `npx supabase ...` | Supabase CLI (installed as a dev dependency) |
 
@@ -299,6 +299,10 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   `update-image-list`, image attaching in `drive-import`. No database changes.
 - **Pinned page headers (branch claude/project-thread-6or22j):** `PageHeader` is sticky, with
   the recipe filters, week picker and shopping list progress/add field in it. No database
+  changes.
+- **New app icon (branch claude/project-thread-w6wglz):** four sticker-style faces replace the
+  pixel-art pot. `generate-icons.mjs` draws an SVG and renders it with `@resvg/resvg-js` (dev
+  dependency). iPhones show it after the app is re-added to the home screen. No database
   changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;

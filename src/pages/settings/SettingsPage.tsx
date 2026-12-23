@@ -9,6 +9,7 @@ import { useMe, useMembers, useSetKidTheme } from '../../data/members.ts'
 import type { KidTheme } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { signOut } from '../../lib/supabase.ts'
+import { appVersion } from '../../lib/version.ts'
 
 export default function SettingsPage() {
   const { session } = useAuth()
@@ -54,6 +55,8 @@ export default function SettingsPage() {
             Logga ut
           </Button>
         </Card>
+
+        <p className="text-center text-xs text-muted">{appVersion}</p>
       </div>
     </>
   )

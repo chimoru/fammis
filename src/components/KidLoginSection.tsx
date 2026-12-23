@@ -23,7 +23,7 @@ export default function KidLoginSection({ child }: { child: Member }) {
   function handleRemove() {
     if (
       !window.confirm(
-        `Ta bort inloggningen för ${child.display_name}? Barnet kan inte logga in förrän du sätter en ny PIN-kod eller gör en enhet till barnets.`,
+        `Ta bort inloggningen för ${child.display_name}? Barnet loggas ut på alla enheter, och barnets egen enhet måste kopplas på nytt under Barnens enhet.`,
       )
     )
       return

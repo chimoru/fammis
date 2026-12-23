@@ -8,7 +8,7 @@ import { Button, Card, ErrorText, IconTile } from '../../components/ui.tsx'
 import { useMe, useMembers, useSetKidTheme } from '../../data/members.ts'
 import type { KidTheme } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
-import { supabase } from '../../lib/supabase.ts'
+import { signOut } from '../../lib/supabase.ts'
 
 export default function SettingsPage() {
   const { session } = useAuth()
@@ -50,7 +50,7 @@ export default function SettingsPage() {
         <Card>
           <p className="text-sm text-muted">Inloggad som</p>
           <p className="mb-3 font-semibold break-all text-ink">{session?.user.email}</p>
-          <Button variant="secondary" className="w-full" onClick={() => supabase.auth.signOut()}>
+          <Button variant="secondary" className="w-full" onClick={() => signOut()}>
             Logga ut
           </Button>
         </Card>

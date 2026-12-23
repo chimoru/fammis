@@ -12,6 +12,9 @@ import { FunctionError } from '../../lib/functions.ts'
 import AdultGate from '../../components/kid/AdultGate.tsx'
 import KidMain from '../../components/kid/KidMain.tsx'
 
+/** After a failed sign-in (e.g. no network) the screen tries again by itself. */
+const RETRY_MS = 15_000
+
 // Shown on a kids' device when nobody is signed in.
 //   single-child device: signs the child in automatically
 //   shared device: profile picker → PIN pad
@@ -42,6 +45,15 @@ function SingleChildSignIn() {
     kidSignIn(kidDevice!.token).catch(setError)
   }, [attempt, kidDevice])
 
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(() => {
+      setError(null)
+      setAttempt((a) => a + 1)
+    }, RETRY_MS)
+    return () => clearTimeout(timer)
+  }, [error])
+
   if (!error) return <FullScreenLoader />
   return (
     <KidScreen>
@@ -67,6 +79,7 @@ function ProfilePicker() {
     queryKey: ['kid-profiles', kidDevice!.token],
     queryFn: () => fetchKidProfiles(kidDevice!.token),
     retry: false,
+    refetchInterval: (query) => (query.state.error ? RETRY_MS : false),
   })
   useHandleRevoked(error)
 

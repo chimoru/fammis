@@ -9,7 +9,7 @@ import { Button, Card, ErrorText, SectionTitle, TextField } from '../../componen
 import { registerKidDevice, useKidDevices, useKidLogins, useRevokeKidDevice } from '../../data/kids.ts'
 import { useMembers } from '../../data/members.ts'
 import { errorMessage } from '../../lib/errors.ts'
-import { supabase } from '../../lib/supabase.ts'
+import { signOut } from '../../lib/supabase.ts'
 
 // Settings → Kids' device: turn this device into a kids' device (single child or
 // shared), and list/revoke the household's kids' devices.
@@ -92,7 +92,7 @@ function MakeKidDevice() {
         name: name.trim(),
       })
       setKidDevice({ id: device.id, token: device.token, mode: device.mode })
-      await supabase.auth.signOut()
+      await signOut()
     } catch (e) {
       setError(errorMessage(e))
       setBusy(false)

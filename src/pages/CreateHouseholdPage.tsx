@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { AuthScreen, Button, ErrorText, TextField } from '../components/ui.tsx'
 import { useCreateHousehold } from '../data/members.ts'
 import { errorMessage } from '../lib/errors.ts'
-import { supabase } from '../lib/supabase.ts'
+import { signOut } from '../lib/supabase.ts'
 
 // First-time setup: the first parent creates the household.
 export default function CreateHouseholdPage() {
@@ -44,7 +44,7 @@ export default function CreateHouseholdPage() {
         <Button type="submit" disabled={createHousehold.isPending}>
           {createHousehold.isPending ? 'Skapar …' : 'Skapa hushåll'}
         </Button>
-        <Button type="button" variant="secondary" onClick={() => supabase.auth.signOut()}>
+        <Button type="button" variant="secondary" onClick={() => signOut()}>
           Logga ut
         </Button>
       </form>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addDays } from 'date-fns'
+import { addDays, eachDayOfInterval } from 'date-fns'
 import { fromDateKey, toDateKey } from '../lib/week.ts'
 import { supabase } from '../lib/supabase.ts'
 import { buildShoppingItems, type PlannedDinner } from './shoppingList.ts'
@@ -8,7 +8,7 @@ import type { MealPlanEntryWithRecipe } from './types.ts'
 const keys = {
   week: (weekStart: string) => ['meal-plan', weekStart] as const,
   all: ['meal-plan'] as const,
-  swap: ['meal-plan-swap'] as const,
+  move: ['meal-plan-move'] as const,
 }
 
 function weekEnd(weekStart: string): string {
@@ -60,92 +60,89 @@ export function useSetMealPlanEntry() {
   })
 }
 
+/** Empties a day. By date, as a row's id can be out of date just after a move. */
 export function useClearMealPlanEntry() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('meal_plan_entries').delete().eq('id', id)
+    mutationFn: async (date: string) => {
+      const { error } = await supabase.from('meal_plan_entries').delete().eq('date', date)
       if (error) throw error
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   })
 }
 
-interface SwapInput {
+interface MoveInput {
   weekStart: string
   from: string
   to: string
 }
 
-/** The week with the dinners of two days swapped. Doing it twice gives the original back. */
-function swapDays(entries: MealPlanEntryWithRecipe[], from: string, to: string): MealPlanEntryWithRecipe[] {
-  const a = entries.find((e) => e.date === from)
-  const b = entries.find((e) => e.date === to)
-  // Rows stay on their day and trade content, like in the database.
-  const withContentOf = (row: MealPlanEntryWithRecipe, other: MealPlanEntryWithRecipe) => ({
-    ...other,
-    id: row.id,
-    date: row.date,
-  })
-  return entries.map((e) => {
-    if (a && b) return e === a ? withContentOf(a, b) : e === b ? withContentOf(b, a) : e
-    if (e === a) return { ...e, date: to }
-    if (e === b) return { ...e, date: from }
-    return e
-  })
+/**
+ * Moves the dinner on `from` to `to`; the days in between shift one step the other way.
+ * Returns every day from the first to the last affected one with its new content
+ * (undefined = empty). Moving back from `to` to `from` gives the original order.
+ */
+function shiftDays<T extends { date: string }>(entries: T[], from: string, to: string): { date: string; content?: T }[] {
+  const [first, last] = from < to ? [from, to] : [to, from]
+  const dates = eachDayOfInterval({ start: fromDateKey(first), end: fromDateKey(last) }).map(toDateKey)
+  const contents = dates.map((date) => entries.find((e) => e.date === date))
+  const [moved] = contents.splice(dates.indexOf(from), 1)
+  contents.splice(dates.indexOf(to), 0, moved)
+  return dates.map((date, i) => ({ date, content: contents[i] }))
 }
 
-/** Swaps the dinners of two days, or moves a dinner to an empty day. Shown at once. */
-export function useSwapMealPlanDays() {
+/** Moves a dinner to another day of the week; the days in between shift. Shown at once. */
+export function useMoveMealPlanEntry() {
   const queryClient = useQueryClient()
-  const swapInCache = ({ weekStart, from, to }: SwapInput) =>
-    queryClient.setQueryData<MealPlanEntryWithRecipe[]>(keys.week(weekStart), (old) => old && swapDays(old, from, to))
+  const moveInCache = (weekStart: string, from: string, to: string) =>
+    queryClient.setQueryData<MealPlanEntryWithRecipe[]>(keys.week(weekStart), (old) => {
+      if (!old) return old
+      const days = shiftDays(old, from, to)
+      return [
+        ...old.filter((e) => !days.some((d) => d.date === e.date)),
+        ...days.flatMap(({ date, content }) => (content ? [{ ...content, date }] : [])),
+      ]
+    })
 
   return useMutation({
-    mutationKey: keys.swap,
-    // One at a time, in order, when several swaps are made quickly.
-    scope: { id: 'meal-plan-swap' },
-    mutationFn: async ({ from, to }: SwapInput) => {
+    mutationKey: keys.move,
+    // One at a time, in order, when several moves are made quickly.
+    scope: { id: 'meal-plan-move' },
+    mutationFn: async ({ from, to }: MoveInput) => {
       // Read the days again: the other parent may have changed them.
       const { data, error } = await supabase
         .from('meal_plan_entries')
-        .select('id, household_id, date, recipe_id, free_text, servings')
-        .in('date', [from, to])
+        .select('household_id, date, recipe_id, free_text, servings')
+        .gte('date', from < to ? from : to)
+        .lte('date', from < to ? to : from)
       if (error) throw error
-      const a = data.find((row) => row.date === from)
-      const b = data.find((row) => row.date === to)
-      if (!a) return
-      if (!b) {
-        const { error: moveError } = await supabase.from('meal_plan_entries').update({ date: to }).eq('id', a.id)
-        if (moveError) throw moveError
-        return
-      }
-      const content = ({ household_id, recipe_id, free_text, servings }: typeof a) => ({
-        household_id,
-        recipe_id,
-        free_text,
-        servings,
-      })
-      // Both days in one statement, so a dinner can never get lost halfway.
-      const { error: swapError } = await supabase.from('meal_plan_entries').upsert(
-        [
-          { ...content(b), date: from },
-          { ...content(a), date: to },
-        ],
+      const moved = data.find((row) => row.date === from)
+      if (!moved) return
+      // All days in one statement, so a dinner can never get lost halfway. An empty day
+      // becomes a row without content, like when a planned recipe is deleted.
+      const { error: moveError } = await supabase.from('meal_plan_entries').upsert(
+        shiftDays(data, from, to).map(({ date, content }) => ({
+          household_id: moved.household_id,
+          date,
+          recipe_id: content?.recipe_id ?? null,
+          free_text: content?.free_text ?? null,
+          servings: content?.servings ?? null,
+        })),
         { onConflict: 'household_id,date' },
       )
-      if (swapError) throw swapError
+      if (moveError) throw moveError
     },
-    onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey: keys.week(input.weekStart) })
-      swapInCache(input)
+    onMutate: async ({ weekStart, from, to }) => {
+      await queryClient.cancelQueries({ queryKey: keys.week(weekStart) })
+      moveInCache(weekStart, from, to)
     },
-    onError: (_error, input) => {
-      swapInCache(input)
+    onError: (_error, { weekStart, from, to }) => {
+      moveInCache(weekStart, to, from)
     },
     onSettled: () => {
-      // Wait for the last swap, or the list would jump back for a moment.
-      if (queryClient.isMutating({ mutationKey: keys.swap }) === 1) {
+      // Wait for the last move, or the list would jump back for a moment.
+      if (queryClient.isMutating({ mutationKey: keys.move }) === 1) {
         return queryClient.invalidateQueries({ queryKey: keys.all })
       }
     },

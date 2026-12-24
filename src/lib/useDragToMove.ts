@@ -11,11 +11,12 @@ const SCROLL_STEP = 7
 export interface DragState {
   from: string
   to: string
-  /** How far the held row has moved (px). */
-  offset: number
-  /** How far the row it changes places with moves (px, 0 when over its own place). */
-  swapOffset: number
+  /** How far each row has moved from its place (px). */
+  offsets: Record<string, number>
 }
+
+/** After a drop: how far from its new place each content starts before it glides there (px). */
+export type Landing = Record<string, number>
 
 interface Row {
   key: string
@@ -24,12 +25,14 @@ interface Row {
 }
 
 /**
- * Press and hold a row, then drag it onto another row to make them change places.
- * Rows are the elements with `data-drag-key` inside `listRef`. A quick swipe still
- * scrolls the page and a tap still opens links.
+ * Press and hold a row, then drag it to another place in the list. The rows it
+ * passes make room by moving one step the other way. Rows are the elements with
+ * `data-drag-key` inside `listRef`, and what moves in them has `data-drag-content`.
+ * A quick swipe still scrolls the page and a tap still opens links.
  */
-export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (from: string, to: string) => void) {
+export function useDragToMove(listRef: RefObject<HTMLElement | null>, onDrop: (from: string, to: string) => void) {
   const [drag, setDrag] = useState<DragState | null>(null)
+  const [landing, setLanding] = useState<Landing>({})
   const stopRef = useRef<(() => void) | null>(null)
 
   // Leaving the page in the middle of a drag.
@@ -52,17 +55,36 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
 
     function update() {
       const pageY = y + window.scrollY
-      const own = rows.find((r) => r.key === from)
-      if (!own) return
-      const target = rows.find((r) => pageY < r.bottom) ?? rows[rows.length - 1]
-      to = target.key
-      setDrag({
-        from,
-        to,
-        // Never past the ends of the list, where the header or tab bar would hide it.
-        offset: Math.min(rows[rows.length - 1].bottom - own.bottom, Math.max(rows[0].top - own.top, pageY - startY - startScroll)),
-        swapOffset: center(own) - center(target),
+      const start = rows.findIndex((r) => r.key === from)
+      if (start < 0) return
+      const own = rows[start]
+      const below = rows.findIndex((r) => pageY < r.bottom)
+      const end = below < 0 ? rows.length - 1 : below
+      to = rows[end].key
+      const offsets: Record<string, number> = {}
+      rows.forEach((row, i) => {
+        const next = moveIndex(i, start, end)
+        if (next !== i) offsets[row.key] = center(rows[next]) - center(row)
       })
+      // Never past the ends of the list, where the header or tab bar would hide it.
+      offsets[from] = Math.min(rows[rows.length - 1].bottom - own.bottom, Math.max(rows[0].top - own.top, pageY - startY - startScroll))
+      setDrag({ from, to, offsets })
+    }
+
+    /** Where everything is on the screen right now, seen from the place it will get. */
+    function measureLanding(): Landing {
+      const start = rows.findIndex((r) => r.key === from)
+      const end = rows.findIndex((r) => r.key === to)
+      const result: Landing = {}
+      rows.forEach((row, i) => {
+        const content = list!.querySelector(`[data-drag-key="${row.key}"] [data-drag-content]`)
+        if (!content) return
+        const rect = content.getBoundingClientRect()
+        const place = rows[moveIndex(i, start, end)]
+        const distance = (rect.top + rect.bottom) / 2 + window.scrollY - center(place)
+        if (Math.abs(distance) >= 1) result[place.key] = distance
+      })
+      return result
     }
 
     function autoScroll() {
@@ -78,6 +100,7 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
 
     function lift() {
       lifted = true
+      setLanding({})
       rows = [...list!.querySelectorAll<HTMLElement>('[data-drag-key]')].map((el) => {
         const rect = el.getBoundingClientRect()
         return { key: el.dataset.dragKey!, top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY }
@@ -95,14 +118,22 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
 
     function onUp(e: PointerEvent) {
       if (e.pointerId !== pointerId) return
-      const swap = lifted && to !== from
-      if (lifted) {
+      if (!lifted) {
+        stop()
+      } else {
         // The click that follows must not open the recipe.
         window.addEventListener('click', blockClick, true)
         setTimeout(() => window.removeEventListener('click', blockClick, true), 50)
+        removeListeners()
+        const next = measureLanding()
+        if (to !== from) onDrop(from, to)
+        // Let the moved rows reach the query cache first, or the old order would
+        // flash by for a moment.
+        setTimeout(() => {
+          setLanding(next)
+          setDrag(null)
+        })
       }
-      stop()
-      if (swap) onSwap(from, to)
     }
 
     function onCancel(e: PointerEvent) {
@@ -115,7 +146,7 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
       if (lifted && e.cancelable) e.preventDefault()
     }
 
-    function stop() {
+    function removeListeners() {
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onMove)
@@ -125,6 +156,10 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
       window.removeEventListener('contextmenu', prevent)
       window.removeEventListener('dragstart', prevent)
       stopRef.current = null
+    }
+
+    function stop() {
+      removeListeners()
       setDrag(null)
     }
 
@@ -139,7 +174,15 @@ export function useDragToSwap(listRef: RefObject<HTMLElement | null>, onSwap: (f
     stopRef.current = stop
   }
 
-  return { drag, startPress }
+  return { drag, landing, startPress }
+}
+
+/** The new index of item `i` when the item at `from` is moved to `to`. */
+function moveIndex(i: number, from: number, to: number): number {
+  if (i === from) return to
+  if (from < i && i <= to) return i - 1
+  if (to <= i && i < from) return i + 1
+  return i
 }
 
 function prevent(event: Event) {

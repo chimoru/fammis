@@ -362,24 +362,27 @@ await expectOk('Day now holds the free text', 'authenticated', uA,
   (r) => r.rows.length === 1 && r.rows[0].recipe_id === null && r.rows[0].free_text === 'Rester')
 await expectOk('A plans the recipe on another day', 'authenticated', uA,
   upsertEntry(hA, '2026-12-22', rA2, null, 2), affected(1))
-// Swapping two days in the week plan: supabase-js upserts both rows in one statement.
-const swapEntries = (first, second) =>
+// Moving a dinner in the week plan: supabase-js upserts all affected days in one
+// statement; an empty day becomes a row without content.
+const upsertDays = (householdId, days) =>
   `insert into public.meal_plan_entries (household_id, date, recipe_id, free_text, servings)
-   values ('${hA}', '${first}', '${rA2}', null, 2), ('${hA}', '${second}', null, 'Rester', null)
+   values ${days.map(([date, recipeId, freeText]) =>
+     `('${householdId}', '${date}', ${recipeId ? `'${recipeId}'::uuid` : 'null'}, ${freeText ? `'${freeText}'` : 'null'}, ${recipeId ? 2 : 'null'})`).join(', ')}
    on conflict (household_id, date) do update set
      household_id = excluded.household_id, date = excluded.date, recipe_id = excluded.recipe_id,
      free_text = excluded.free_text, servings = excluded.servings`
-await expectOk('A swaps two days (one upsert)', 'authenticated', uA, swapEntries('2026-12-21', '2026-12-22'), affected(2))
-await expectOk('The dinners have changed places', 'authenticated', uA,
+await expectOk('A moves a dinner two days, the others shift (one upsert)', 'authenticated', uA,
+  upsertDays(hA, [['2026-12-21', rA2, null], ['2026-12-22', null, null], ['2026-12-23', null, 'Rester']]), affected(3))
+await expectOk('The dinners are on their new days', 'authenticated', uA,
   `select recipe_id, free_text from public.meal_plan_entries order by date`,
-  (r) => r.rows.length === 2 && r.rows[0].recipe_id === rA2 && r.rows[1].free_text === 'Rester')
-await expectOk('A swaps them back', 'authenticated', uA, swapEntries('2026-12-22', '2026-12-21'), affected(2))
-await expectOk('A moves a dinner to an empty day', 'authenticated', uA,
-  `update public.meal_plan_entries set date = '2026-12-24' where date = '2026-12-22'`, affected(1))
+  (r) => r.rows.length === 3 && r.rows[0].recipe_id === rA2 && r.rows[1].recipe_id === null
+    && r.rows[1].free_text === null && r.rows[2].free_text === 'Rester')
 await expectOk('A moves it back', 'authenticated', uA,
-  `update public.meal_plan_entries set date = '2026-12-22' where date = '2026-12-24'`, affected(1))
-await expectOk('B cannot move a dinner of A (0 rows)', 'authenticated', uB,
-  `update public.meal_plan_entries set date = '2026-12-25'`, affected(0))
+  upsertDays(hA, [['2026-12-21', null, 'Rester'], ['2026-12-22', rA2, null], ['2026-12-23', null, null]]), affected(3))
+await expectError('B cannot move the dinners of A', 'authenticated', uB,
+  upsertDays(hA, [['2026-12-21', null, 'Hack'], ['2026-12-22', null, null]]))
+await expectOk('A empties a day by its date', 'authenticated', uA,
+  `delete from public.meal_plan_entries where date = '2026-12-23'`, affected(1))
 await expectError('A cannot plan a recipe of household B', 'authenticated', uA,
   upsertEntry(hA, '2026-12-23', rB, null, 4))
 await expectError('A cannot add plan entry to household B', 'authenticated', uA,

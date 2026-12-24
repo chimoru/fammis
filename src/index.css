@@ -159,7 +159,7 @@ body {
   }
 }
 
-/* A row that is held and dragged (lib/useDragToSwap.ts), also in a browser tab. */
+/* A row that is held and dragged (lib/useDragToMove.ts), also in a browser tab. */
 @utility hold-to-drag {
   -webkit-user-select: none;
   user-select: none;
@@ -169,6 +169,15 @@ body {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
   }
+}
+
+/* A dropped dinner glides from where it was to its new day. */
+@keyframes drag-land {
+  from { translate: 0 var(--land-from); }
+}
+.drag-land { animation: drag-land 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .drag-land { animation: none; }
 }
 
 /* Pinned page header (components/PageHeader.tsx). It covers the page's top padding and

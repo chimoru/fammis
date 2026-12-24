@@ -1,5 +1,4 @@
 import { addDays, addWeeks } from 'date-fns'
-import { useState } from 'react'
 import { Link } from 'react-router'
 import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import Icon from '../../components/Icon.tsx'
@@ -12,6 +11,7 @@ import { useMembers } from '../../data/members.ts'
 import { usePendingInstances, useWeeklyPoints } from '../../data/tasks.ts'
 import type { AllowanceSettings, Member, TaskInstanceWithTask } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { useToday } from '../../lib/useToday.ts'
 import { fromDateKey, mondayOf, toDateKey, weekNumber } from '../../lib/week.ts'
 
 const RESULT_WEEKS_BACK = 8
@@ -19,7 +19,7 @@ const RESULT_WEEKS_BACK = 8
 // Uppgifter (parents): review list, last weeks' results to close and pay,
 // and this week's points per child.
 export default function TasksOverviewPage() {
-  const [today] = useState(() => new Date())
+  const today = useToday()
   const thisMonday = toDateKey(mondayOf(today))
   const fromWeek = toDateKey(addWeeks(mondayOf(today), -RESULT_WEEKS_BACK))
   const { data: members = [] } = useMembers()

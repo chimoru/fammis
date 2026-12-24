@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { toDateKey } from './week.ts'
+import { fromDateKey, toDateKey } from './week.ts'
 
 const CHECK_MS = 15_000
 
@@ -23,4 +23,9 @@ export function useTodayKey(): string {
     }
   }, [])
   return todayKey
+}
+
+/** Today as a Date (midnight), see useTodayKey(). */
+export function useToday(): Date {
+  return fromDateKey(useTodayKey())
 }

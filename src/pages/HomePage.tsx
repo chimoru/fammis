@@ -1,6 +1,5 @@
 import { format, isSameDay } from 'date-fns'
 import { sv } from 'date-fns/locale'
-import { useState } from 'react'
 import { Link } from 'react-router'
 import AllowanceMeter from '../components/AllowanceMeter.tsx'
 import Icon from '../components/Icon.tsx'
@@ -16,6 +15,7 @@ import { useShoppingLists } from '../data/shopping.ts'
 import { usePendingInstances, useWeeklyPoints } from '../data/tasks.ts'
 import type { MealPlanEntryWithRecipe } from '../data/types.ts'
 import { errorMessage } from '../lib/errors.ts'
+import { useToday } from '../lib/useToday.ts'
 import { fromDateKey, mondayOf, toDateKey, weekDays, weekdayShort, weekNumber } from '../lib/week.ts'
 
 // Parent start page (PLAN.md 7.1): today's dinner, the week's plan in short,
@@ -23,7 +23,7 @@ import { fromDateKey, mondayOf, toDateKey, weekDays, weekdayShort, weekNumber } 
 // shopping list. The profile picture opens Settings.
 export default function HomePage() {
   const { data: me } = useMe()
-  const [today] = useState(() => new Date())
+  const today = useToday()
   const monday = mondayOf(today)
   const weekStart = toDateKey(monday)
 

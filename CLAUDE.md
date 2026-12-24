@@ -65,6 +65,7 @@ src/
   lib/errors.ts         Translates errors to Swedish messages
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
+  lib/useToday.ts       Today's date key; follows the device's clock while the app stays open
   lib/version.ts        App version ("v27") = run number of the Pages deploy workflow
   lib/viewportFix.ts    Workaround for the iPhone bug that leaves the tab bar too high
   lib/week.ts           ISO weeks (Monday start), date keys "yyyy-MM-dd", Swedish labels
@@ -364,6 +365,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Move dinners in the week plan (branch claude/project-thread-o8gq3e):** hold and drag a dinner
   to another day. First a swap of two days, now the days in between shift. No database changes.
   RLS tests: 310 cases.
+- **Kids' view follows the date (branch claude/project-thread-vxo2g9):** `useTodayKey()` moves the
+  kids' page to the new day (and week) while the app stays open. No database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

@@ -19,7 +19,8 @@ import { playCoinSound } from '../../lib/coinSound.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { FunctionError } from '../../lib/functions.ts'
 import { signOut } from '../../lib/supabase.ts'
-import { mondayOf, toDateKey, weekDays, weekNumber } from '../../lib/week.ts'
+import { useTodayKey } from '../../lib/useToday.ts'
+import { fromDateKey, mondayOf, toDateKey, weekDays, weekNumber } from '../../lib/week.ts'
 import KidAvatarPicker from './KidAvatarPicker.tsx'
 
 const TILE_COLORS = ['#FFE08A', '#CDEBFF', '#FFD3E0', '#D6F5E0', '#E4DAFF', '#FFE0C2']
@@ -27,11 +28,13 @@ const TILE_COLORS = ['#FFE08A', '#CDEBFF', '#FFD3E0', '#D6F5E0', '#E4DAFF', '#FF
 // The child's page ("Stjärnjakten"): this week's tasks, "Veckans uppdrag" and
 // the allowance as a jar of stars. Points are called stars here.
 export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
-  const [today] = useState(() => new Date())
-  const todayKey = toDateKey(today)
+  const todayKey = useTodayKey()
+  const today = fromDateKey(todayKey)
   const monday = mondayOf(today)
   const weekStart = toDateKey(monday)
-  const [selectedDay, setSelectedDay] = useState(todayKey)
+  // A tapped day only counts on the day it was tapped: a new day always opens on today.
+  const [picked, setPicked] = useState({ day: todayKey, on: todayKey })
+  const selectedDay = picked.on === todayKey ? picked.day : todayKey
   const [picking, setPicking] = useState(false)
   // Refresh every 30 s so approvals from a parent show up by themselves.
   const { data: instances, isLoading, error } = useWeekInstances(weekStart, me.id, 30_000)
@@ -42,7 +45,9 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
   const christmas = theme === 'christmas'
 
   const celebrationKey = `fammis.celebrated.${me.id}.${weekStart}`
-  const [celebrated, setCelebrated] = useState(() => localStorage.getItem(celebrationKey) === '1')
+  // Kept per week, because the page can stay open into the next one.
+  const [closedCelebration, setClosedCelebration] = useState<string | null>(null)
+  const celebrated = closedCelebration === celebrationKey || localStorage.getItem(celebrationKey) === '1'
 
   if (picking) return <KidAvatarPicker me={me} onDone={() => setPicking(false)} />
   if (isLoading) return <FullScreenLoader />
@@ -64,7 +69,7 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
         theme={theme}
         onClose={() => {
           localStorage.setItem(celebrationKey, '1')
-          setCelebrated(true)
+          setClosedCelebration(celebrationKey)
         }}
       />
     )
@@ -133,7 +138,7 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
               <button
                 key={key}
                 type="button"
-                onClick={() => setSelectedDay(key)}
+                onClick={() => setPicked({ day: key, on: todayKey })}
                 aria-pressed={selected}
                 aria-label={`${format(day, 'EEEE', { locale: sv })}${isToday ? ', i dag' : ''}`}
                 className={`flex flex-col items-center rounded-3xl border-4 py-2 sm:py-3 ${

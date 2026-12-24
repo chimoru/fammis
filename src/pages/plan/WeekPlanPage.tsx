@@ -21,6 +21,7 @@ import { useShoppingLists } from '../../data/shopping.ts'
 import type { MealPlanEntryWithRecipe } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { useDragToMove, type DragState } from '../../lib/useDragToMove.ts'
+import { useToday } from '../../lib/useToday.ts'
 import {
   dayLabel,
   fromDateKey,
@@ -39,8 +40,7 @@ export default function WeekPlanPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { data: me } = useMe()
-  // Read "today" once per visit so it does not change between re-renders.
-  const [today] = useState(() => new Date())
+  const today = useToday()
   const param = params.get('vecka')
   const monday = mondayOf(param ? fromDateKey(param) : today)
   const weekStart = toDateKey(monday)

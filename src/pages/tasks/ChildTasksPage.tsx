@@ -1,6 +1,5 @@
 import { format, isSameDay } from 'date-fns'
 import { sv } from 'date-fns/locale'
-import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
@@ -11,6 +10,7 @@ import { formatKr, useAllowanceSettings, useAllowanceWeeks, useMarkPaid } from '
 import { useMembers } from '../../data/members.ts'
 import { useWeekInstances } from '../../data/tasks.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { useToday } from '../../lib/useToday.ts'
 import { dayLabel, fromDateKey, mondayOf, toDateKey, weekDays, weekNumber, weekRangeLabel } from '../../lib/week.ts'
 
 // Route: /uppgifter/barn/:memberId?vecka=<monday> – one child's week for a
@@ -18,7 +18,7 @@ import { dayLabel, fromDateKey, mondayOf, toDateKey, weekDays, weekNumber, weekR
 export default function ChildTasksPage() {
   const { memberId } = useParams()
   const [params, setParams] = useSearchParams()
-  const [today] = useState(() => new Date())
+  const today = useToday()
   const param = params.get('vecka')
   const monday = mondayOf(param ? fromDateKey(param) : today)
   const weekStart = toDateKey(monday)

@@ -4,6 +4,7 @@ import KidLoginSection from '../../components/KidLoginSection.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import MemberForm from '../../components/MemberForm.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
+import { Bone, Handoff, RowsSkeleton } from '../../components/Skeleton.tsx'
 import { Button, Card, ErrorText, SectionTitle, SuccessText, TextField } from '../../components/ui.tsx'
 import {
   useAddChild,
@@ -29,58 +30,73 @@ export default function FamilyPage() {
   return (
     <>
       <PageHeader title="Familj" backTo="/installningar" />
-      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
 
-      {members && (
-        <div className="flex flex-col gap-4">
-          <MemberSection
-            title="Vuxna"
-            members={parents}
-            meId={me?.id}
-            editingId={editingId}
-            setEditingId={setEditingId}
-          />
+      <Handoff loading={isLoading} skeleton={<FamilySkeleton />}>
+        {members && (
+          <div className="flex flex-col gap-4">
+            <MemberSection
+              title="Vuxna"
+              members={parents}
+              meId={me?.id}
+              editingId={editingId}
+              setEditingId={setEditingId}
+            />
 
-          <MemberSection
-            title="Barn"
-            members={children}
-            meId={me?.id}
-            editingId={editingId}
-            setEditingId={setEditingId}
-            emptyText="Inga barn tillagda ännu."
-          />
+            <MemberSection
+              title="Barn"
+              members={children}
+              meId={me?.id}
+              editingId={editingId}
+              setEditingId={setEditingId}
+              emptyText="Inga barn tillagda ännu."
+            />
 
-          {adding ? (
+            {adding ? (
+              <Card>
+                <h2 className="mb-3 text-lg font-bold tracking-tight">Lägg till barn</h2>
+                <AddChildForm
+                  householdId={me!.household_id}
+                  nextSortOrder={Math.max(0, ...members.map((m) => m.sort_order)) + 1}
+                  onDone={() => setAdding(false)}
+                />
+              </Card>
+            ) : (
+              <Button
+                onClick={() => {
+                  setAdding(true)
+                  setEditingId(null)
+                }}
+              >
+                Lägg till barn
+              </Button>
+            )}
+
             <Card>
-              <h2 className="mb-3 text-lg font-bold tracking-tight">Lägg till barn</h2>
-              <AddChildForm
-                householdId={me!.household_id}
-                nextSortOrder={Math.max(0, ...members.map((m) => m.sort_order)) + 1}
-                onDone={() => setAdding(false)}
-              />
+              <h2 className="mb-1 text-lg font-bold tracking-tight">Bjud in en vuxen</h2>
+              <p className="mb-3 text-sm text-muted">
+                Den du bjuder in får ett mejl med en länk där hen väljer ett lösenord.
+              </p>
+              <InviteParentForm />
             </Card>
-          ) : (
-            <Button
-              onClick={() => {
-                setAdding(true)
-                setEditingId(null)
-              }}
-            >
-              Lägg till barn
-            </Button>
-          )}
-
-          <Card>
-            <h2 className="mb-1 text-lg font-bold tracking-tight">Bjud in en vuxen</h2>
-            <p className="mb-3 text-sm text-muted">
-              Den du bjuder in får ett mejl med en länk där hen väljer ett lösenord.
-            </p>
-            <InviteParentForm />
-          </Card>
-        </div>
-      )}
+          </div>
+        )}
+      </Handoff>
     </>
+  )
+}
+
+function FamilySkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      {['Vuxna', 'Barn'].map((title) => (
+        <section key={title}>
+          <SectionTitle>{title}</SectionTitle>
+          <RowsSkeleton rows={2} lead="h-11 w-11 rounded-full" twoLines={title === 'Barn'} trailing="h-3 w-12" />
+        </section>
+      ))}
+      <Bone className="h-12 rounded-2xl" />
+    </div>
   )
 }
 

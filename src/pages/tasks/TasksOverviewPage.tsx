@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import ParentTaskRow from '../../components/ParentTaskRow.tsx'
+import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import { Button, Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useCloseWeek, useMarkPaid } from '../../data/allowance.ts'
 import { useMembers } from '../../data/members.ts'
@@ -22,10 +23,13 @@ export default function TasksOverviewPage() {
   const today = useToday()
   const thisMonday = toDateKey(mondayOf(today))
   const fromWeek = toDateKey(addWeeks(mondayOf(today), -RESULT_WEEKS_BACK))
-  const { data: members = [] } = useMembers()
+  const { data: members = [], isLoading: membersLoading } = useMembers()
   const { data: pending = [], error: pendingError, isLoading: pendingLoading } = usePendingInstances()
-  const { data: points = [] } = useWeeklyPoints(fromWeek)
-  const { data: settings } = useAllowanceSettings()
+  const { data: points = [], isLoading: pointsLoading } = useWeeklyPoints(fromWeek)
+  const { data: settings, isLoading: settingsLoading } = useAllowanceSettings()
+  // Read by WeekResults; waiting for it here keeps the page from jumping.
+  const { isLoading: closedLoading } = useAllowanceWeeks()
+  const loading = membersLoading || pendingLoading || pointsLoading || settingsLoading || closedLoading
   const children = members.filter((m) => m.role === 'child')
 
   const pointsFor = (memberId: string, weekStart: string) =>
@@ -43,70 +47,101 @@ export default function TasksOverviewPage() {
         </Link>
       </PageHeader>
 
-      <div className="flex flex-col gap-3">
-        <section>
-          <SectionTitle>
-            Att granska {pending.length > 0 && `(${pending.length})`}
-          </SectionTitle>
-          <ErrorText>{pendingError && errorMessage(pendingError)}</ErrorText>
-          <Card className="divide-y divide-line">
-            {pendingLoading && <p className="px-4 py-3 text-muted">Laddar …</p>}
-            {!pendingLoading && pending.length === 0 && (
-              <p className="px-4 py-3 text-muted">Inget att granska just nu.</p>
-            )}
-            {pending.map((instance) => (
-              <ParentTaskRow
-                key={instance.id}
-                instance={instance}
-                child={members.find((m) => m.id === instance.member_id)}
-                showDate
-              />
-            ))}
-          </Card>
-        </section>
-
-        <WeekResults
-          kids={children}
-          settings={settings}
-          thisMonday={thisMonday}
-          fromWeek={fromWeek}
-          pointsFor={pointsFor}
-          weeksWithPoints={points}
-          pending={pending}
-        />
-
-        <section>
-          <SectionTitle>
-            Vecka {weekNumber(fromDateKey(thisMonday))}
-          </SectionTitle>
-          {children.length === 0 && (
-            <Card className="text-muted p-4">
-              Lägg till barnen under{' '}
-              <Link to="/installningar/familj" className="font-semibold text-sage">
-                Inställningar → Familj
-              </Link>
-              .
-            </Card>
-          )}
-          <div className="flex flex-col gap-2">
-            {children.map((child) => (
-              <Link key={child.id} to={`/uppgifter/barn/${child.id}`} className="block rounded-2xl bg-white p-4 shadow-card">
-                <div className="mb-3 flex items-center gap-3">
-                  <MemberAvatar member={child} />
-                  <span className="flex-1 text-[17px] font-semibold text-ink">{child.display_name}</span>
-                  <Icon name="chevronRight" size={20} className="text-muted" />
-                </div>
-                <AllowanceMeter
-                  points={pointsFor(child.id, thisMonday)}
-                  pendingPoints={pendingPointsFor(child.id, thisMonday)}
-                  settings={settings?.get(child.id)}
+      <Handoff loading={loading} skeleton={<OverviewSkeleton />}>
+        <div className="flex flex-col gap-3">
+          <section>
+            <SectionTitle>
+              Att granska {pending.length > 0 && `(${pending.length})`}
+            </SectionTitle>
+            <ErrorText>{pendingError && errorMessage(pendingError)}</ErrorText>
+            <Card className="divide-y divide-line">
+              {pending.length === 0 && (
+                <p className="px-4 py-3 text-muted">Inget att granska just nu.</p>
+              )}
+              {pending.map((instance) => (
+                <ParentTaskRow
+                  key={instance.id}
+                  instance={instance}
+                  child={members.find((m) => m.id === instance.member_id)}
+                  showDate
                 />
-              </Link>
-            ))}
-          </div>
-        </section>
-      </div>
+              ))}
+            </Card>
+          </section>
+
+          <WeekResults
+            kids={children}
+            settings={settings}
+            thisMonday={thisMonday}
+            fromWeek={fromWeek}
+            pointsFor={pointsFor}
+            weeksWithPoints={points}
+            pending={pending}
+          />
+
+          <section>
+            <SectionTitle>
+              Vecka {weekNumber(fromDateKey(thisMonday))}
+            </SectionTitle>
+            {children.length === 0 && (
+              <Card className="text-muted p-4">
+                Lägg till barnen under{' '}
+                <Link to="/installningar/familj" className="font-semibold text-sage">
+                  Inställningar → Familj
+                </Link>
+                .
+              </Card>
+            )}
+            <div className="flex flex-col gap-2">
+              {children.map((child) => (
+                <Link key={child.id} to={`/uppgifter/barn/${child.id}`} className="block rounded-2xl bg-white p-4 shadow-card">
+                  <div className="mb-3 flex items-center gap-3">
+                    <MemberAvatar member={child} />
+                    <span className="flex-1 text-[17px] font-semibold text-ink">{child.display_name}</span>
+                    <Icon name="chevronRight" size={20} className="text-muted" />
+                  </div>
+                  <AllowanceMeter
+                    points={pointsFor(child.id, thisMonday)}
+                    pendingPoints={pendingPointsFor(child.id, thisMonday)}
+                    settings={settings?.get(child.id)}
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+      </Handoff>
     </>
+  )
+}
+
+function OverviewSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <section>
+        <SectionTitle>Att granska</SectionTitle>
+        <RowsSkeleton rows={1} twoLines={false} />
+      </section>
+      <section>
+        <SectionTitle>
+          <TextBone className="w-24" />
+        </SectionTitle>
+        <div className="flex flex-col gap-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="rounded-2xl bg-white p-4 shadow-card">
+              <div className="mb-3 flex items-center gap-3">
+                <Bone className="h-11 w-11 rounded-full" />
+                <TextBone className="w-28" />
+              </div>
+              <Bone className="mb-1.5 h-2.5 rounded-full" />
+              <p className="text-sm">
+                <TextBone className="w-32" />
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   )
 }
 

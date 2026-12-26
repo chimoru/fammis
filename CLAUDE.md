@@ -56,7 +56,8 @@ src/
                         pantry, mealPlan, shopping, kids, tasks, allowance),
                         recipeJson.ts (appendix A parser),
                         shoppingList.ts (list generation), shoppingCategories.ts, units.ts, ratings.ts
-  components/           Shared UI (ui.tsx, Icon.tsx line icons, Sheet.tsx bottom sheet,
+  components/           Shared UI (ui.tsx, Icon.tsx line icons, Skeleton.tsx loading
+                        placeholders, Sheet.tsx bottom sheet,
                         ParentLayout with tab bar, forms)
   pages/                One component per page (auth/, settings/, recipes/, plan/,
                         shopping/, tasks/, kid/)
@@ -200,6 +201,12 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   five tabs; Settings opens from the profile picture on the start page. Changes to a day in
   the week plan are made in a `Sheet` behind the three-dot button. `PageHeader` is pinned
   while the page scrolls; pass controls that must stay visible with it as `pinned`.
+- **Loading (parents' screens):** never "Laddar …" text. Wrap what is loaded in `Handoff`
+  (`components/Skeleton.tsx`) with a skeleton of the same shape and size, built from `Bone`,
+  `TextBone` and the row/field helpers; it fades away on top of the content. Wait for all queries
+  that decide the page's height, so nothing jumps. While the app starts, `ParentSkeleton` is shown
+  if the saved login is an adult's (`auth/storedLogin.ts`). The kids' screens and the login pages
+  keep `FullScreenLoader`.
 - **Page height and scrolling:** full-height screens use the `min-h-page` utility, never
   `min-h-screen`: 100vh ignores the body's safe-area padding and makes short pages scroll.
   `overscroll-behavior-y: none` on `html` stops the "rubber band" at both ends of a page.
@@ -368,6 +375,9 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **The app follows the date (branch claude/project-thread-vxo2g9):** `useTodayKey()` / `useToday()`
   move the kids' page and the parents' pages to the new day (and week) while the app stays open.
   No database changes.
+- **Skeleton loading (branch claude/project-thread-yogela):** grey placeholders in the shape of each
+  page while it loads, on all parent pages, then a short fade to the content. Recipe photos fade in.
+  No database changes; the kids' screens are unchanged.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

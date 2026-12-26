@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import RecipeImage from '../../components/RecipeImage.tsx'
+import { Bone, FieldsSkeleton, Handoff, TextBone } from '../../components/Skeleton.tsx'
 import { Button, Card, ErrorText, Notice, TextField } from '../../components/ui.tsx'
 import { useMe } from '../../data/members.ts'
 import { useRecipe, useRecipeImageUrls, useSaveRecipe, type ImageChange } from '../../data/recipes.ts'
@@ -63,7 +64,38 @@ export default function RecipeFormPage() {
   const { id } = useParams()
   const { data: recipe, isLoading, error } = useRecipe(id)
 
-  if (id && isLoading) return <p className="text-muted">Laddar …</p>
+  return (
+    <Handoff loading={!!id && isLoading} skeleton={<RecipeFormSkeleton />}>
+      <RecipeFormContent id={id} recipe={recipe} error={error} />
+    </Handoff>
+  )
+}
+
+function RecipeFormSkeleton() {
+  return (
+    <>
+      <PageHeader title={<TextBone className="w-48" />} backTo="/recept" />
+      <div className="flex flex-col gap-4">
+        <Card className="flex flex-col gap-3 p-4">
+          <h2 className="text-lg font-bold tracking-tight">Bild</h2>
+          <Bone className="mx-auto aspect-[4/5] w-40 rounded-2xl" />
+          <Bone className="h-12 rounded-2xl" />
+        </Card>
+        <FieldsSkeleton fields={4} />
+      </div>
+    </>
+  )
+}
+
+function RecipeFormContent({
+  id,
+  recipe,
+  error,
+}: {
+  id: string | undefined
+  recipe: RecipeWithDetails | null | undefined
+  error: Error | null
+}) {
   if (error) return <ErrorText>{errorMessage(error)}</ErrorText>
   if (id && !recipe) return <ErrorText>Receptet finns inte.</ErrorText>
 
@@ -158,7 +190,7 @@ function ImageAndForm({
   const [processing, setProcessing] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const { data: imageUrls } = useRecipeImageUrls([recipe?.image_path ?? null])
+  const { data: imageUrls, isFetching: imageLoading } = useRecipeImageUrls([recipe?.image_path ?? null])
   const currentUrl = recipe?.image_path ? imageUrls?.get(recipe.image_path) : undefined
 
   // Free the object URL of the preview when it is replaced or the form closes.
@@ -198,7 +230,7 @@ function ImageAndForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="text-lg font-bold tracking-tight">Bild</h2>
-        <RecipeImage url={shownUrl} title={form.title} className="mx-auto w-40 rounded-2xl" />
+        <RecipeImage url={shownUrl} pending={!!recipe?.image_path && image.kind === 'keep' && imageLoading} title={form.title} className="mx-auto w-40 rounded-2xl" />
         {processing && <p className="text-center text-sm text-muted">Förbereder bilden …</p>}
         <ErrorText>{imageError}</ErrorText>
         <div className="flex gap-2">

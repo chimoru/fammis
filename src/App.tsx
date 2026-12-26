@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './auth/authContext.ts'
+import { hasStoredAdultLogin, isAdultEmail } from './auth/storedLogin.ts'
 import ParentLayout from './components/ParentLayout.tsx'
+import ParentSkeleton from './components/ParentSkeleton.tsx'
 import { AuthScreen, Button, ErrorText, FullScreenLoader } from './components/ui.tsx'
 import { useMe } from './data/members.ts'
 import { errorMessage } from './lib/errors.ts'
@@ -33,7 +35,7 @@ import TasksOverviewPage from './pages/tasks/TasksOverviewPage.tsx'
 export default function App() {
   const { session, loading, mustSetPassword, kidDevice, adultLogin } = useAuth()
 
-  if (loading) return <FullScreenLoader />
+  if (loading) return !mustSetPassword && hasStoredAdultLogin() ? <ParentSkeleton /> : <FullScreenLoader />
 
   // Kids' device with nobody signed in: profile picker / automatic sign-in.
   if (!session && kidDevice && !adultLogin) return <KidDeviceScreen />
@@ -55,9 +57,10 @@ export default function App() {
 }
 
 function SignedInApp() {
+  const { session } = useAuth()
   const { data: me, isLoading, error, refetch } = useMe()
 
-  if (isLoading) return <FullScreenLoader />
+  if (isLoading) return isAdultEmail(session?.user.email) ? <ParentSkeleton /> : <FullScreenLoader />
 
   // Only when there is nothing to show: a failed background refresh (a short network
   // drop) must not replace the page with an error screen.

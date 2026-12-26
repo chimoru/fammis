@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
+import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { Card, ErrorText } from '../../components/ui.tsx'
 import { useMembers } from '../../data/members.ts'
@@ -13,7 +14,7 @@ import { shortDateLabel } from '../../lib/week.ts'
 // Uppgifter → Hantera: every child's tasks, with create, edit, archive, restore and delete.
 export default function ManageTasksPage() {
   const { data: tasks, isLoading, error } = useTasks()
-  const { data: members = [] } = useMembers()
+  const { data: members = [], isLoading: membersLoading } = useMembers()
   const setActive = useSetTaskActive()
   const deleteTask = useDeleteTask()
   const children = members.filter((m) => m.role === 'child')
@@ -22,81 +23,98 @@ export default function ManageTasksPage() {
   return (
     <>
       <PageHeader title="Hantera uppgifter" backTo="/uppgifter" />
-      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{(error || setActive.error || deleteTask.error) && errorMessage(error ?? setActive.error ?? deleteTask.error)}</ErrorText>
 
-      {children.length === 0 && (
-        <Card className="text-muted p-4">
-          Lägg till barnen under{' '}
-          <Link to="/installningar/familj" className="font-semibold text-sage">
-            Inställningar → Familj
-          </Link>{' '}
-          först.
-        </Card>
-      )}
-
-      <div className="flex flex-col gap-3">
-        {children.map((child) => {
-          const childTasks = tasks?.filter((t) => t.active && t.member_id === child.id) ?? []
-          return (
-            <section key={child.id}>
-              <div className="mb-2 flex items-center gap-2">
-                <MemberAvatar member={child} size={40} />
-                <h2 className="flex-1 text-lg font-bold tracking-tight">{child.display_name}</h2>
-                <Link to={`/uppgifter/ny?barn=${child.id}`} className="flex min-h-11 items-center text-[15px] font-semibold text-sage">
-                  Lägg till
-                </Link>
-              </div>
-              <Card className="divide-y divide-line">
-                {childTasks.length === 0 && <p className="px-4 py-3 text-muted">Inga uppgifter än.</p>}
-                {childTasks.map((task) => (
-                  <TaskRow key={task.id} task={task} />
-                ))}
-              </Card>
-            </section>
-          )
-        })}
-
-        {archived.length > 0 && (
-          <details className="group rounded-3xl bg-white shadow-card">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-              Arkiverade ({archived.length})
-              <Icon name="chevronDown" className="transition group-open:rotate-180" />
-            </summary>
-            <div className="divide-y divide-line border-t border-line">
-              {archived.map((task) => {
-                const child = members.find((m) => m.id === task.member_id)
-                return (
-                  <div key={task.id} className="flex items-center gap-3 px-4 py-3">
-                    <TaskIcon emoji={task.emoji} />
-                    <span className="flex-1 text-muted">
-                      {task.title}
-                      <span className="block text-sm text-muted">{child?.display_name}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setActive.mutate({ id: task.id, active: true })}
-                      disabled={setActive.isPending}
-                      className="min-h-11 text-[15px] font-semibold text-sage"
-                    >
-                      Återställ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => confirmDeleteTask(task.title) && deleteTask.mutate(task.id)}
-                      disabled={deleteTask.isPending}
-                      className="min-h-11 text-[15px] font-semibold text-danger"
-                    >
-                      Ta bort
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          </details>
+      <Handoff loading={isLoading || membersLoading} skeleton={<ManageSkeleton />}>
+        {children.length === 0 && (
+          <Card className="text-muted p-4">
+            Lägg till barnen under{' '}
+            <Link to="/installningar/familj" className="font-semibold text-sage">
+              Inställningar → Familj
+            </Link>{' '}
+            först.
+          </Card>
         )}
-      </div>
+
+        <div className="flex flex-col gap-3">
+          {children.map((child) => {
+            const childTasks = tasks?.filter((t) => t.active && t.member_id === child.id) ?? []
+            return (
+              <section key={child.id}>
+                <div className="mb-2 flex items-center gap-2">
+                  <MemberAvatar member={child} size={40} />
+                  <h2 className="flex-1 text-lg font-bold tracking-tight">{child.display_name}</h2>
+                  <Link to={`/uppgifter/ny?barn=${child.id}`} className="flex min-h-11 items-center text-[15px] font-semibold text-sage">
+                    Lägg till
+                  </Link>
+                </div>
+                <Card className="divide-y divide-line">
+                  {childTasks.length === 0 && <p className="px-4 py-3 text-muted">Inga uppgifter än.</p>}
+                  {childTasks.map((task) => (
+                    <TaskRow key={task.id} task={task} />
+                  ))}
+                </Card>
+              </section>
+            )
+          })}
+
+          {archived.length > 0 && (
+            <details className="group rounded-3xl bg-white shadow-card">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                Arkiverade ({archived.length})
+                <Icon name="chevronDown" className="transition group-open:rotate-180" />
+              </summary>
+              <div className="divide-y divide-line border-t border-line">
+                {archived.map((task) => {
+                  const child = members.find((m) => m.id === task.member_id)
+                  return (
+                    <div key={task.id} className="flex items-center gap-3 px-4 py-3">
+                      <TaskIcon emoji={task.emoji} />
+                      <span className="flex-1 text-muted">
+                        {task.title}
+                        <span className="block text-sm text-muted">{child?.display_name}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActive.mutate({ id: task.id, active: true })}
+                        disabled={setActive.isPending}
+                        className="min-h-11 text-[15px] font-semibold text-sage"
+                      >
+                        Återställ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => confirmDeleteTask(task.title) && deleteTask.mutate(task.id)}
+                        disabled={deleteTask.isPending}
+                        className="min-h-11 text-[15px] font-semibold text-danger"
+                      >
+                        Ta bort
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </details>
+          )}
+        </div>
+      </Handoff>
     </>
+  )
+}
+
+function ManageSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      {[1, 2].map((i) => (
+        <section key={i}>
+          <div className="mb-2 flex min-h-11 items-center gap-2 text-lg">
+            <Bone className="h-10 w-10 rounded-full" />
+            <TextBone className="w-28" />
+          </div>
+          <RowsSkeleton rows={4} lead="h-9 w-9" trailing="h-7 w-12" />
+        </section>
+      ))}
+    </div>
   )
 }
 

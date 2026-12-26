@@ -2,10 +2,12 @@ import { format, isSameDay } from 'date-fns'
 import { sv } from 'date-fns/locale'
 import { Link } from 'react-router'
 import AllowanceMeter from '../components/AllowanceMeter.tsx'
+import HomeSkeleton from '../components/HomeSkeleton.tsx'
 import Icon from '../components/Icon.tsx'
 import MemberAvatar from '../components/MemberAvatar.tsx'
 import PageHeader from '../components/PageHeader.tsx'
 import RecipeImage from '../components/RecipeImage.tsx'
+import { Handoff } from '../components/Skeleton.tsx'
 import { Card, ErrorText, IconTile, SectionTitle } from '../components/ui.tsx'
 import { useAllowanceSettings } from '../data/allowance.ts'
 import { useMealPlan } from '../data/mealPlan.ts'
@@ -26,6 +28,15 @@ export default function HomePage() {
   const today = useToday()
   const monday = mondayOf(today)
   const weekStart = toDateKey(monday)
+  // The cards below use the same queries. Waiting for all of them keeps the page from jumping.
+  const loading = [
+    useMealPlan(weekStart),
+    useMembers(),
+    usePendingInstances(),
+    useWeeklyPoints(weekStart),
+    useAllowanceSettings(),
+    useShoppingLists(),
+  ].some((query) => query.isLoading)
 
   return (
     <>
@@ -39,12 +50,14 @@ export default function HomePage() {
           </Link>
         )}
       </PageHeader>
-      <div className="flex flex-col gap-3">
-        <ReviewCard />
-        <DinnerCards weekStart={weekStart} today={today} />
-        <PointsCard weekStart={weekStart} />
-        <ShoppingCard />
-      </div>
+      <Handoff loading={loading} skeleton={<HomeSkeleton />}>
+        <div className="flex flex-col gap-3">
+          <ReviewCard />
+          <DinnerCards weekStart={weekStart} today={today} />
+          <PointsCard weekStart={weekStart} />
+          <ShoppingCard />
+        </div>
+      </Handoff>
     </>
   )
 }
@@ -80,12 +93,12 @@ function dinnerText(entry: MealPlanEntryWithRecipe | undefined): string | null {
 }
 
 function DinnerCards({ weekStart, today }: { weekStart: string; today: Date }) {
-  const { data: entries, isLoading, error } = useMealPlan(weekStart)
+  const { data: entries, error } = useMealPlan(weekStart)
   const todayKey = toDateKey(today)
   const todayEntry = entries?.find((e) => e.date === todayKey)
   const todayText = dinnerText(todayEntry)
   const recipe = todayEntry?.recipe
-  const { data: imageUrls } = useRecipeImageUrls([recipe?.image_path ?? null])
+  const { data: imageUrls, isFetching: imagesLoading } = useRecipeImageUrls([recipe?.image_path ?? null])
   const imageUrl = recipe?.image_path ? imageUrls?.get(recipe.image_path) : undefined
 
   return (
@@ -93,11 +106,10 @@ function DinnerCards({ weekStart, today }: { weekStart: string; today: Date }) {
       <section>
         <SectionTitle>Dagens middag</SectionTitle>
         <ErrorText>{error && errorMessage(error)}</ErrorText>
-        {isLoading && <Card className="p-4 text-muted">Laddar …</Card>}
         {entries &&
           (recipe ? (
             <Link to={`/recept/${recipe.id}`} className="block overflow-hidden rounded-3xl bg-white shadow-card">
-              {recipe.image_path && <RecipeImage url={imageUrl} title={recipe.title} shape="h-48 sm:h-72" />}
+              {recipe.image_path && <RecipeImage url={imageUrl} pending={imagesLoading} title={recipe.title} shape="h-48 sm:h-72" />}
               <span className="block px-4.5 pt-3.5 pb-4">
                 <span className="block text-xl font-bold tracking-tight">{recipe.title}</span>
                 <span className="mt-1 flex flex-wrap gap-x-4 text-[15px] text-muted">

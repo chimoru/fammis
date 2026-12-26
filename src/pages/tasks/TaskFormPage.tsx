@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader.tsx'
+import { FieldsSkeleton, Handoff } from '../../components/Skeleton.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
 import { useMe, useMembers } from '../../data/members.ts'
@@ -14,10 +15,20 @@ import { toDateKey } from '../../lib/week.ts'
 export default function TaskFormPage() {
   const { taskId } = useParams()
   const { data: tasks, isLoading } = useTasks()
-  if (taskId && isLoading) return <p className="text-muted">Laddar …</p>
   const task = taskId ? tasks?.find((t) => t.id === taskId) : undefined
-  if (taskId && !task) return <ErrorText>Uppgiften finns inte.</ErrorText>
-  return <TaskForm key={taskId ?? 'new'} task={task} />
+  return (
+    <Handoff
+      loading={!!taskId && isLoading}
+      skeleton={
+        <>
+          <PageHeader title="Ändra uppgift" backTo="/uppgifter/hantera" />
+          <FieldsSkeleton fields={5} />
+        </>
+      }
+    >
+      {taskId && !task ? <ErrorText>Uppgiften finns inte.</ErrorText> : <TaskForm key={taskId ?? 'new'} task={task} />}
+    </Handoff>
+  )
 }
 
 function TaskForm({ task }: { task: Task | undefined }) {

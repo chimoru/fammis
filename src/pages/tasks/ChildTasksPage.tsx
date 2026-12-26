@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'react-router'
 import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import ParentTaskRow from '../../components/ParentTaskRow.tsx'
+import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import WeekNav from '../../components/WeekNav.tsx'
 import { Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useMarkPaid } from '../../data/allowance.ts'
@@ -22,12 +23,14 @@ export default function ChildTasksPage() {
   const param = params.get('vecka')
   const monday = mondayOf(param ? fromDateKey(param) : today)
   const weekStart = toDateKey(monday)
-  const { data: members = [] } = useMembers()
+  const { data: members = [], isLoading: membersLoading } = useMembers()
   const { data: instances, isLoading, error } = useWeekInstances(weekStart, memberId)
-  const { data: settings } = useAllowanceSettings()
+  const { data: settings, isLoading: settingsLoading } = useAllowanceSettings()
+  // Read by AllowanceHistory; waiting for it here keeps the page from jumping.
+  const { isLoading: historyLoading } = useAllowanceWeeks()
   const child = members.find((m) => m.id === memberId)
 
-  if (!child) return <p className="text-muted">{members.length ? 'Barnet finns inte.' : 'Laddar …'}</p>
+  if (!child && !membersLoading) return <p className="text-muted">Barnet finns inte.</p>
 
   const daily = instances?.filter((i) => i.task.recurrence !== 'weekly') ?? []
   const weekly = instances?.filter((i) => i.task.recurrence === 'weekly') ?? []
@@ -37,57 +40,79 @@ export default function ChildTasksPage() {
   return (
     <>
       <PageHeader
-        title={child.display_name}
+        title={child?.display_name ?? <TextBone className="w-32" />}
         backTo="/uppgifter"
         pinned={<WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />}
       />
 
-      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
 
-      {instances && (
-        <div className="flex flex-col gap-3">
-          <Card>
-            <AllowanceMeter points={points} pendingPoints={pendingPoints} settings={settings?.get(child.id)} />
-          </Card>
+      <Handoff loading={isLoading || membersLoading || settingsLoading || historyLoading} skeleton={<ChildWeekSkeleton />}>
+        {instances && child && (
+          <div className="flex flex-col gap-3">
+            <Card>
+              <AllowanceMeter points={points} pendingPoints={pendingPoints} settings={settings?.get(child.id)} />
+            </Card>
 
-          {weekDays(monday).map((day) => {
-            const key = toDateKey(day)
-            const dayItems = daily.filter((i) => i.due_date === key)
-            if (dayItems.length === 0) return null
-            return (
-              <section key={key}>
-                <h2 className={`mb-1.5 font-bold first-letter:uppercase ${isSameDay(day, today) ? 'text-sage' : 'text-ink'}`}>
-                  {isSameDay(day, today) ? `I dag, ${dayLabel(day)}` : dayLabel(day)}
-                </h2>
+            {weekDays(monday).map((day) => {
+              const key = toDateKey(day)
+              const dayItems = daily.filter((i) => i.due_date === key)
+              if (dayItems.length === 0) return null
+              return (
+                <section key={key}>
+                  <h2 className={`mb-1.5 font-bold first-letter:uppercase ${isSameDay(day, today) ? 'text-sage' : 'text-ink'}`}>
+                    {isSameDay(day, today) ? `I dag, ${dayLabel(day)}` : dayLabel(day)}
+                  </h2>
+                  <Card className="divide-y divide-line">
+                    {dayItems.map((instance) => (
+                      <ParentTaskRow key={instance.id} instance={instance} />
+                    ))}
+                  </Card>
+                </section>
+              )
+            })}
+
+            {weekly.length > 0 && (
+              <section>
+                <SectionTitle>Veckans uppdrag, klart senast söndag</SectionTitle>
                 <Card className="divide-y divide-line">
-                  {dayItems.map((instance) => (
+                  {weekly.map((instance) => (
                     <ParentTaskRow key={instance.id} instance={instance} />
                   ))}
                 </Card>
               </section>
-            )
-          })}
+            )}
 
-          {weekly.length > 0 && (
-            <section>
-              <SectionTitle>Veckans uppdrag, klart senast söndag</SectionTitle>
-              <Card className="divide-y divide-line">
-                {weekly.map((instance) => (
-                  <ParentTaskRow key={instance.id} instance={instance} />
-                ))}
-              </Card>
-            </section>
-          )}
+            {instances.length === 0 && (
+              <Card className="text-muted p-4">Inga uppgifter den här veckan.</Card>
+            )}
 
-          {instances.length === 0 && (
-            <Card className="text-muted p-4">Inga uppgifter den här veckan.</Card>
-          )}
-
-          <AllowanceHistory memberId={child.id} />
-        </div>
-      )}
+            <AllowanceHistory memberId={child.id} />
+          </div>
+        )}
+      </Handoff>
     </>
+  )
+}
+
+function ChildWeekSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <Card className="flex flex-col gap-1.5 p-4 text-sm">
+        <Bone className="h-2.5 rounded-full" />
+        <span>
+          <TextBone className="w-32" />
+        </span>
+      </Card>
+      {[1, 2, 3].map((i) => (
+        <section key={i}>
+          <p className="mb-1.5">
+            <TextBone className="w-36" />
+          </p>
+          <RowsSkeleton rows={2} lead="h-9 w-9" rowClass="gap-3.5 p-4" />
+        </section>
+      ))}
+    </div>
   )
 }
 

@@ -3,14 +3,29 @@ import { useAllowanceSettings, useSaveAllowance } from '../data/allowance.ts'
 import { useMe } from '../data/members.ts'
 import type { Member } from '../data/types.ts'
 import { errorMessage } from '../lib/errors.ts'
+import { Bone, Handoff, TextBone } from './Skeleton.tsx'
 import { Button, ErrorText, SuccessText } from './ui.tsx'
 
 // Settings → Family → a child: weekly allowance on/off, amount and points goal.
 // Rule: reaching the goal gives the whole amount, otherwise 0 kr.
 export default function AllowanceSection({ child }: { child: Member }) {
   const { data: settingsMap, isLoading } = useAllowanceSettings()
-  if (isLoading) return null
-  return <AllowanceForm key={child.id} child={child} initial={settingsMap?.get(child.id)} />
+  return (
+    <Handoff
+      loading={isLoading}
+      skeleton={
+        <div className="flex flex-col gap-2 rounded-2xl bg-paper p-4">
+          <h3 className="font-bold">Veckopeng</h3>
+          <span>
+            <TextBone className="w-44" />
+          </span>
+          <Bone className="h-12 rounded-2xl" />
+        </div>
+      }
+    >
+      <AllowanceForm key={child.id} child={child} initial={settingsMap?.get(child.id)} />
+    </Handoff>
+  )
 }
 
 function AllowanceForm({

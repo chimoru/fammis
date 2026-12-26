@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { callFunction } from '../lib/functions.ts'
 import { supabase } from '../lib/supabase.ts'
 import type {
@@ -33,6 +33,14 @@ export function useRecipes() {
   })
 }
 
+/** False only if the library, when already loaded, says that the recipe has no picture. */
+export function useMayHaveImage(id: string | undefined): boolean {
+  const recipe = useQueryClient()
+    .getQueryData<RecipeListItem[]>(keys.list)
+    ?.find((r) => r.id === id)
+  return !recipe || !!recipe.image_path
+}
+
 /** One recipe with ingredients (in order) and ratings. */
 export function useRecipe(id: string | undefined) {
   return useQuery({
@@ -60,6 +68,8 @@ export function useRecipeImageUrls(paths: (string | null)[]) {
   return useQuery({
     queryKey: [...keys.imageUrls, unique],
     enabled: unique.length > 0,
+    // Keep the pictures on screen while the list is searched or filtered.
+    placeholderData: keepPreviousData,
     staleTime: (SIGNED_URL_SECONDS - 10 * 60) * 1000,
     gcTime: (SIGNED_URL_SECONDS - 5 * 60) * 1000,
     queryFn: async () => {

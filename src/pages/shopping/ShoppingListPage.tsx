@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import Sheet from '../../components/Sheet.tsx'
+import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import { Button, Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { usePantryStaples } from '../../data/pantry.ts'
 import {
@@ -15,23 +16,73 @@ import {
 } from '../../data/shopping.ts'
 import { groupByCategory } from '../../data/shoppingCategories.ts'
 import { normalizeName } from '../../data/shoppingList.ts'
-import type { ShoppingListItem } from '../../data/types.ts'
+import type { PantryStaple, ShoppingListItem, ShoppingListWithItems } from '../../data/types.ts'
 import { formatAmount } from '../../data/units.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { dayLabel, fromDateKey } from '../../lib/week.ts'
 
 export default function ShoppingListPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { data: list, isLoading, error } = useShoppingList(id)
-  const { data: staples = [] } = usePantryStaples()
+  const { data: staples = [], isLoading: staplesLoading } = usePantryStaples()
   useShoppingListRealtime(id)
+
+  return (
+    <Handoff loading={isLoading || staplesLoading} skeleton={<ListSkeleton />}>
+      <ListContent id={id} list={list} staples={staples} error={error} />
+    </Handoff>
+  )
+}
+
+function ListSkeleton() {
+  return (
+    <>
+      <PageHeader
+        title={<TextBone className="w-52" />}
+        backTo="/inkop"
+        pinned={
+          <>
+            <div className="flex items-center gap-3">
+              <Bone className="h-2.5 flex-1 rounded-full" />
+              <span className="text-[15px]">
+                <TextBone className="w-14" />
+              </span>
+            </div>
+            <Bone className="h-14.5 rounded-2xl bg-white" />
+          </>
+        }
+      />
+      <div className="flex flex-col gap-4">
+        {[3, 4, 2].map((rows) => (
+          <div key={rows}>
+            <p className="mb-1.5 px-1">
+              <TextBone className="w-28" />
+            </p>
+            <RowsSkeleton rows={rows} lead="h-6.5 w-6.5 rounded-full" twoLines={false} trailing="h-3 w-10" rowClass="min-h-12.5 gap-3.5 px-4.5 py-2" />
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function ListContent({
+  id,
+  list,
+  staples,
+  error,
+}: {
+  id: string | undefined
+  list: ShoppingListWithItems | null | undefined
+  staples: PantryStaple[]
+  error: Error | null
+}) {
+  const navigate = useNavigate()
   const toggle = useToggleItem(id ?? '')
   const deleteItem = useDeleteItem()
   const deleteList = useDeleteList()
   const [recipesFor, setRecipesFor] = useState<ShoppingListItem | null>(null)
 
-  if (isLoading) return <p className="text-muted">Laddar …</p>
   if (error) return <ErrorText>{errorMessage(error)}</ErrorText>
   if (!list) {
     return (

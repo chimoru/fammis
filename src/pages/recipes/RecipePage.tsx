@@ -3,11 +3,12 @@ import Icon from '../../components/Icon.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import RecipeImage from '../../components/RecipeImage.tsx'
+import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import StarRating from '../../components/StarRating.tsx'
 import { Button, Card, ErrorText, Notice, SectionTitle } from '../../components/ui.tsx'
 import { useMe, useMembers } from '../../data/members.ts'
 import { adultAverage, formatRating, ratingFor } from '../../data/ratings.ts'
-import { useDeleteRecipe, useRecipe, useRecipeImageUrls, useSetRating } from '../../data/recipes.ts'
+import { useDeleteRecipe, useMayHaveImage, useRecipe, useRecipeImageUrls, useSetRating } from '../../data/recipes.ts'
 import type { Member, RecipeIngredient, RecipeWithDetails } from '../../data/types.ts'
 import { formatAmount } from '../../data/units.ts'
 import { errorMessage } from '../../lib/errors.ts'
@@ -15,10 +16,57 @@ import { errorMessage } from '../../lib/errors.ts'
 export default function RecipePage() {
   const { id } = useParams()
   const { data: recipe, isLoading, error } = useRecipe(id)
-  const { data: members = [] } = useMembers()
-  const { data: imageUrls } = useRecipeImageUrls([recipe?.image_path ?? null])
+  const { data: members = [], isLoading: membersLoading } = useMembers()
+  const withImage = useMayHaveImage(id)
 
-  if (isLoading) return <p className="text-muted">Laddar …</p>
+  return (
+    <Handoff loading={isLoading || membersLoading} skeleton={<RecipeSkeleton withImage={withImage} />}>
+      <RecipeContent recipe={recipe} members={members} error={error} />
+    </Handoff>
+  )
+}
+
+function RecipeSkeleton({ withImage }: { withImage: boolean }) {
+  return (
+    <>
+      {withImage ? (
+        <>
+          <Bone className="-mx-5 -mt-[calc(1.25rem+env(safe-area-inset-top))] h-96 rounded-none sm:h-[30rem]" />
+          <div className="relative -mx-5 -mt-7 rounded-t-[28px] bg-paper px-5 pt-6 sm:mt-0">
+            <p className="mb-2 text-[28px] leading-tight">
+              <TextBone className="w-60" />
+            </p>
+          </div>
+        </>
+      ) : (
+        <PageHeader title={<TextBone className="w-48" />} backTo="/recept" />
+      )}
+      <p className="mb-3 text-[15px]">
+        <TextBone className="w-52" />
+      </p>
+      <div className="mb-3 flex gap-2">
+        <Bone className="h-7 w-20 rounded-full" />
+        <Bone className="h-7 w-16 rounded-full" />
+      </div>
+      <SectionTitle>
+        <TextBone className="w-32" />
+      </SectionTitle>
+      <RowsSkeleton rows={6} lead="h-3 w-16" twoLines={false} rowClass="gap-3.5 px-4.5 py-2.5" />
+    </>
+  )
+}
+
+function RecipeContent({
+  recipe,
+  members,
+  error,
+}: {
+  recipe: RecipeWithDetails | null | undefined
+  members: Member[]
+  error: Error | null
+}) {
+  const { data: imageUrls, isFetching: imagesLoading } = useRecipeImageUrls([recipe?.image_path ?? null])
+
   if (error) return <ErrorText>{errorMessage(error)}</ErrorText>
   if (!recipe) {
     return (
@@ -45,7 +93,7 @@ export default function RecipePage() {
         <>
           {/* The photo goes edge to edge, up under the status bar. */}
           <div className="relative -mx-5 -mt-[calc(1.25rem+env(safe-area-inset-top))]">
-            <RecipeImage url={imageUrl} title={recipe.title} shape="h-96 sm:h-[30rem]" className="sm:rounded-b-3xl" />
+            <RecipeImage url={imageUrl} pending={imagesLoading} title={recipe.title} shape="h-96 sm:h-[30rem]" className="sm:rounded-b-3xl" />
             <div className="absolute inset-x-5 top-[calc(1rem+env(safe-area-inset-top))] flex justify-between">
               <Link to="/recept" className={roundButton} aria-label="Tillbaka">
                 <Icon name="chevronLeft" />

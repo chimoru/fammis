@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext.ts'
 import type { KidDeviceMode } from '../../auth/kidDevice.ts'
 import PageHeader from '../../components/PageHeader.tsx'
+import { FieldsSkeleton, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import { Button, Card, ErrorText, SectionTitle, TextField } from '../../components/ui.tsx'
 import { registerKidDevice, useKidDevices, useKidLogins, useRevokeKidDevice } from '../../data/kids.ts'
 import { useMembers } from '../../data/members.ts'
@@ -15,13 +16,30 @@ import { signOut } from '../../lib/supabase.ts'
 // shared), and list/revoke the household's kids' devices.
 export default function KidDevicesPage() {
   const { kidDevice } = useAuth()
+  // The parts below use the same queries.
+  const loading = [useMembers(), useKidLogins(), useKidDevices()].some((query) => query.isLoading)
   return (
     <>
       <PageHeader title="Barnens enhet" backTo="/installningar" />
-      <div className="flex flex-col gap-4">
-        {kidDevice ? <ThisDeviceIsKids /> : <MakeKidDevice />}
-        <DeviceList />
-      </div>
+      <Handoff
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-4">
+            <FieldsSkeleton fields={4} />
+            <section>
+              <SectionTitle>
+                <TextBone className="w-36" />
+              </SectionTitle>
+              <RowsSkeleton rows={2} trailing="h-3 w-16" />
+            </section>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {kidDevice ? <ThisDeviceIsKids /> : <MakeKidDevice />}
+          <DeviceList />
+        </div>
+      </Handoff>
     </>
   )
 }
@@ -61,7 +79,7 @@ function defaultDeviceName(): string {
 
 function MakeKidDevice() {
   const { setKidDevice } = useAuth()
-  const { data: members = [], isLoading } = useMembers()
+  const { data: members = [] } = useMembers()
   const { data: logins } = useKidLogins()
   const children = members.filter((m) => m.role === 'child')
   const childrenWithPin = children.filter((c) => logins?.get(c.id)?.has_pin)
@@ -98,8 +116,6 @@ function MakeKidDevice() {
       setBusy(false)
     }
   }
-
-  if (isLoading) return <p className="text-muted">Laddar …</p>
 
   if (children.length === 0) {
     return (

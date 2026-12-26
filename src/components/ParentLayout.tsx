@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { usePendingInstances } from '../data/tasks.ts'
 import { setBadge } from '../lib/push.ts'
@@ -38,9 +38,19 @@ export default function ParentLayout() {
   }, [pathname, navigationType])
 
   return (
+    <ParentShell pendingCount={pendingCount}>
+      <Outlet />
+    </ParentShell>
+  )
+}
+
+/** The page area and the tab bar. Fetches nothing, so it also works while the app starts. */
+export function ParentShell({ pendingCount, children }: { pendingCount: number; children: ReactNode }) {
+  const { pathname } = useLocation()
+  return (
     <div className="min-h-page bg-paper">
       <main className="mx-auto max-w-2xl px-5 pt-5 pb-22">
-        <Outlet />
+        {children}
       </main>
       <nav
         aria-label="Huvudmeny"

@@ -11,8 +11,8 @@ export default function PageHeader({
   pinned,
   children,
 }: {
-  title: string
-  subtitle?: string
+  title: ReactNode
+  subtitle?: ReactNode
   backTo?: string
   pinned?: ReactNode
   children?: ReactNode

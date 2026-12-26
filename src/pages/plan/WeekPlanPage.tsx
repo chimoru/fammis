@@ -6,6 +6,7 @@ import PageHeader from '../../components/PageHeader.tsx'
 import RecipeImage from '../../components/RecipeImage.tsx'
 import RecipePicker from '../../components/RecipePicker.tsx'
 import Sheet from '../../components/Sheet.tsx'
+import { Bone, Handoff, TextBone } from '../../components/Skeleton.tsx'
 import { Button, ErrorText } from '../../components/ui.tsx'
 import WeekNav from '../../components/WeekNav.tsx'
 import {
@@ -53,7 +54,7 @@ export default function WeekPlanPage() {
   const listRef = useRef<HTMLUListElement>(null)
   const { drag, landing, startPress } = useDragToMove(listRef, (from, to) => moveEntry.mutate({ weekStart, from, to }))
 
-  const { data: imageUrls } = useRecipeImageUrls(entries?.map((e) => e.recipe?.image_path ?? null) ?? [])
+  const { data: imageUrls, isFetching: imagesLoading } = useRecipeImageUrls(entries?.map((e) => e.recipe?.image_path ?? null) ?? [])
 
   const plannedRecipes = entries?.filter((e) => e.recipe_id).length ?? 0
   const title = `Vecka ${weekNumber(monday)}`
@@ -76,37 +77,39 @@ export default function WeekPlanPage() {
         pinned={<WeekNav monday={monday} today={today} onChange={(w) => setParams(w ? { vecka: w } : {})} />}
       />
 
-      {isLoading && <p className="text-muted">Laddar …</p>}
       <ErrorText>{error && errorMessage(error)}</ErrorText>
       <ErrorText>{setEntry.error && errorMessage(setEntry.error)}</ErrorText>
       <ErrorText>{moveEntry.error && errorMessage(moveEntry.error)}</ErrorText>
 
-      {entries && (
-        <ul ref={listRef} className="flex flex-col gap-2.5">
-          {weekDays(monday).map((day) => {
-            const date = toDateKey(day)
-            const entry = entries.find((e) => e.date === date)
-            const imagePath = entry?.recipe?.image_path
-            return (
-              <DayCard
-                key={date}
-                date={date}
-                day={day}
-                isToday={isSameDay(day, today)}
-                entry={entry}
-                imageUrl={imagePath ? imageUrls?.get(imagePath) : undefined}
-                onPickRecipe={() => setPickingDate(date)}
-                drag={drag}
-                landFrom={landing[date]}
-                onPress={(event) => startPress(event, date)}
-              />
-            )
-          })}
-        </ul>
-      )}
-      {entries?.some((e) => e.recipe_id || e.free_text) && (
-        <p className="mt-3 text-center text-sm text-muted">Håll in en middag och dra den för att byta dag.</p>
-      )}
+      <Handoff loading={isLoading} skeleton={<WeekSkeleton />}>
+        {entries && (
+          <ul ref={listRef} className="flex flex-col gap-2.5">
+            {weekDays(monday).map((day) => {
+              const date = toDateKey(day)
+              const entry = entries.find((e) => e.date === date)
+              const imagePath = entry?.recipe?.image_path
+              return (
+                <DayCard
+                  key={date}
+                  date={date}
+                  day={day}
+                  isToday={isSameDay(day, today)}
+                  entry={entry}
+                  imageUrl={imagePath ? imageUrls?.get(imagePath) : undefined}
+                  imagePending={!!imagePath && imagesLoading}
+                  onPickRecipe={() => setPickingDate(date)}
+                  drag={drag}
+                  landFrom={landing[date]}
+                  onPress={(event) => startPress(event, date)}
+                />
+              )
+            })}
+          </ul>
+        )}
+        {entries?.some((e) => e.recipe_id || e.free_text) && (
+          <p className="mt-3 text-center text-sm text-muted">Håll in en middag och dra den för att byta dag.</p>
+        )}
+      </Handoff>
 
       <div className="mt-4 flex flex-col gap-2">
         <ErrorText>{createList.error && errorMessage(createList.error)}</ErrorText>
@@ -139,12 +142,39 @@ export default function WeekPlanPage() {
   )
 }
 
+function WeekSkeleton() {
+  return (
+    <>
+      <div className="flex flex-col gap-2.5">
+        {['w-40', 'w-32', 'w-44', 'w-36', 'w-28', 'w-40', 'w-32'].map((width, i) => (
+          <div key={i} className="flex items-center gap-2.5 rounded-3xl bg-white p-2.5 shadow-card">
+            <Bone className="h-13 w-11 rounded-2xl" />
+            <Bone className="h-14 w-14" />
+            <span className="min-w-0 flex-1">
+              <span className="block leading-tight">
+                <TextBone className={width} />
+              </span>
+              <span className="mt-1 block text-sm">
+                <TextBone className="w-20" />
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-center text-sm">
+        <TextBone className="w-64" />
+      </p>
+    </>
+  )
+}
+
 function DayCard({
   date,
   day,
   isToday,
   entry,
   imageUrl,
+  imagePending,
   onPickRecipe,
   drag,
   landFrom,
@@ -155,6 +185,7 @@ function DayCard({
   isToday: boolean
   entry: MealPlanEntryWithRecipe | undefined
   imageUrl: string | undefined
+  imagePending: boolean
   onPickRecipe: () => void
   drag: DragState | null
   /** Just dropped: where the dinner starts before it glides to this day (px). */
@@ -263,7 +294,7 @@ function DayCard({
           {dayBadge}
           {recipe ? (
             <Link to={`/recept/${recipe.id}`} data-drag-content style={contentStyle} className={`flex min-w-0 flex-1 items-center gap-2.5 ${contentClass}`}>
-              <RecipeImage url={imageUrl} title="" shape="h-14 w-14" className="shrink-0 rounded-xl" />
+              <RecipeImage url={imageUrl} pending={imagePending} title="" shape="h-14 w-14" className="shrink-0 rounded-xl" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 leading-tight font-semibold">{recipe.title}</span>
                 <span className="mt-1 flex items-center gap-1.5 text-sm text-muted">

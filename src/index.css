@@ -190,6 +190,38 @@ body {
   background: linear-gradient(to bottom, var(--color-paper) calc(100% - 0.75rem), transparent);
 }
 
+/* Loading placeholders (components/Skeleton.tsx). */
+@layer components {
+  .skeleton-bone {
+    border-radius: 0.75rem;
+    background-color: #e2dfd7;
+    animation: skeleton-pulse 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes skeleton-pulse {
+  to { opacity: 0.5; }
+}
+/* Lies on top of the loaded content while it fades away. Reaches out to the edges of the
+   page (and under the status bar), but never makes the page longer. */
+.skeleton-out {
+  --out-top: calc(1.25rem + env(safe-area-inset-top));
+  position: absolute;
+  inset: calc(-1 * var(--out-top)) -1.25rem -1rem;
+  z-index: 30;
+  /* Not hidden: that would make a pinned page header stick to this box. */
+  overflow: clip;
+  padding: var(--out-top) 1.25rem 0;
+  pointer-events: none;
+  animation: skeleton-out 0.2s ease-out forwards;
+}
+@keyframes skeleton-out {
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone { animation: none; }
+  .skeleton-out { animation-duration: 1ms; }
+}
+
 /* Bottom sheet (components/Sheet.tsx). */
 @keyframes sheet-up {
   from { transform: translateY(24px); opacity: 0; }

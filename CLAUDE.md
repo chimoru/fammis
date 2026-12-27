@@ -63,6 +63,8 @@ src/
                         shopping/, tasks/, kid/)
   lib/supabase.ts       Supabase client (public URL + publishable key from env), appUrl()
   lib/coinSound.ts      Retro coin sound (Web Audio, no file) for the kids' "Klar!" button
+  lib/victorySound.ts   Retro fanfare for the kids' celebration when the star jar is full
+  lib/retroSound.ts     Shared by the two sounds: one AudioContext and the note player
   lib/errors.ts         Translates errors to Swedish messages
   lib/functions.ts      callFunction(): calls an Edge Function, throws FunctionError(code)
   lib/recipeImage.ts    Crop 4:5 → 1024×1280 WebP (~120 KB) in the browser
@@ -378,6 +380,9 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Skeleton loading (branch claude/project-thread-yogela):** grey placeholders in the shape of each
   page while it loads, on all parent pages, then a short fade to the content. Recipe photos fade in.
   No database changes; the kids' screens are unchanged.
+- **Victory sound (branch claude/project-thread-vwnv3s):** the celebration for a full star jar plays an
+  own fanfare. If iOS blocks sound because nobody has tapped yet, it plays on the first tap. No
+  database changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

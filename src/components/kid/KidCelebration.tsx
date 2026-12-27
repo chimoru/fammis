@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import type { KidTheme } from '../../data/types.ts'
+import { startVictorySound } from '../../lib/victorySound.ts'
 import { LightString, Snowfall } from './christmas.tsx'
 import { STAR_PATH } from './StarIcon.tsx'
 import { KID_SKY, useKidBackground } from './useKidBackground.ts'
@@ -18,6 +20,7 @@ export default function KidCelebration({
   onClose: () => void
 }) {
   useKidBackground(KID_SKY)
+  useEffect(() => startVictorySound(), [])
   return (
     <main className="relative flex min-h-page items-center justify-center overflow-hidden bg-kid-sky p-5 font-kid text-kid-ink">
       <Confetti />

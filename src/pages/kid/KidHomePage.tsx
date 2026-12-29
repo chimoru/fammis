@@ -6,6 +6,7 @@ import MemberAvatar from '../../components/MemberAvatar.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { SnowCap } from '../../components/kid/christmas.tsx'
 import AdultGate from '../../components/kid/AdultGate.tsx'
+import DayPartIcon from '../../components/kid/DayPartIcon.tsx'
 import KidCelebration from '../../components/kid/KidCelebration.tsx'
 import { CheckIcon, HourglassIcon } from '../../components/kid/KidIcons.tsx'
 import KidMain from '../../components/kid/KidMain.tsx'
@@ -14,8 +15,9 @@ import StarIcon from '../../components/kid/StarIcon.tsx'
 import StarJar from '../../components/kid/StarJar.tsx'
 import { ErrorText, FullScreenLoader } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings } from '../../data/allowance.ts'
+import { byDayPart } from '../../data/dayParts.ts'
 import { fetchKidProfiles } from '../../data/kids.ts'
-import { superWeeks } from '../../data/superTasks.ts'
+import { superWeeks, type SuperWeek } from '../../data/superTasks.ts'
 import { pendingPoints, useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/tasks.ts'
 import type { MemberWithHousehold, TaskInstanceWithTask } from '../../data/types.ts'
 import { playCoinSound } from '../../lib/coinSound.ts'
@@ -63,6 +65,14 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
   const goal = settings?.active ? settings.points_goal : null
   const reached = goal !== null && approved >= goal
   const dayItems = daily.filter((i) => i.due_date === selectedDay)
+  // A super task is in its section on the days it has a part, and below them on other days.
+  const daySupers = supers.filter((week) => week.parts.some((p) => p.due_date === selectedDay))
+  const otherSupers = supers.filter((week) => !daySupers.includes(week))
+  const dayParts = byDayPart<SuperWeek | TaskInstanceWithTask>([...daySupers, ...dayItems], (item) => item.task.day_part)
+
+  const superCard = (week: SuperWeek) => (
+    <KidSuperCard key={week.task.id} week={week} todayKey={todayKey} open={selectedDay === todayKey} snow={christmas} />
+  )
 
   if (reached && !celebrated && settings) {
     return (
@@ -131,10 +141,6 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
           </div>
         </section>
 
-        {supers.map((week) => (
-          <KidSuperCard key={week.task.id} week={week} todayKey={todayKey} snow={christmas} />
-        ))}
-
         <nav aria-label="Veckans dagar" className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
           {weekDays(monday).map((day) => {
             const key = toDateKey(day)
@@ -170,17 +176,30 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
         <ErrorText>{error && errorMessage(error)}</ErrorText>
 
         <section className="flex flex-col gap-4">
-          <h2 className="flex items-center gap-3 text-3xl font-bold first-letter:uppercase">
-            {selectedDay === todayKey && <SunIcon />}
+          <h2 className="text-3xl font-bold first-letter:uppercase sm:text-4xl">
             {selectedDay === todayKey ? 'I dag' : format(new Date(`${selectedDay}T12:00`), 'EEEE d MMMM', { locale: sv })}
           </h2>
-          {dayItems.length === 0 && (
+          {dayParts.length === 0 && (
             <p className="rounded-3xl border-4 border-dashed border-[#D9DEEA] bg-white p-5 text-xl text-kid-muted">Inga uppgifter den här dagen.</p>
           )}
-          {dayItems.map((instance, i) => (
-            <KidTaskCard key={instance.id} instance={instance} open={instance.due_date === todayKey} todayKey={todayKey} tile={TILE_COLORS[i % TILE_COLORS.length]} snow={christmas} flipSnow={i % 2 === 0} />
+          {dayParts.map((part) => (
+            <section key={part.key} className="flex flex-col gap-4 not-last:mb-3">
+              <h3 className="flex items-center gap-2.5 text-2xl font-bold sm:text-3xl">
+                <DayPartIcon part={part.key} />
+                {part.label}
+              </h3>
+              {part.items.map((item) => {
+                if ('parts' in item) return superCard(item)
+                const i = dayItems.indexOf(item)
+                return (
+                  <KidTaskCard key={item.id} instance={item} open={item.due_date === todayKey} todayKey={todayKey} tile={TILE_COLORS[i % TILE_COLORS.length]} snow={christmas} flipSnow={i % 2 === 0} />
+                )
+              })}
+            </section>
           ))}
         </section>
+
+        {otherSupers.map(superCard)}
 
         {weekly.length > 0 && (
           <section className="kid-sticker relative flex flex-col gap-4 rounded-[36px] bg-kid-lilac p-5 sm:p-6">
@@ -336,15 +355,6 @@ function KidFooter() {
         }}
       />
     </footer>
-  )
-}
-
-function SunIcon() {
-  return (
-    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E89B00" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4.5" fill="#FFC53D" />
-      <path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" />
-    </svg>
   )
 }
 

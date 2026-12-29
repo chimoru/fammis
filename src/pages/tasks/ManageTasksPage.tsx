@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router'
 import Icon from '../../components/Icon.tsx'
 import MaxPointsBox from '../../components/MaxPointsBox.tsx'
@@ -5,7 +6,8 @@ import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
-import { Card, ErrorText } from '../../components/ui.tsx'
+import { Card, ErrorText, ListHeading } from '../../components/ui.tsx'
+import { byDayPart } from '../../data/dayParts.ts'
 import { maxPoints } from '../../data/maxPoints.ts'
 import { useMembers } from '../../data/members.ts'
 import { confirmDeleteTask, scheduleLabel, useDeleteTask, useSetTaskActive, useTasks } from '../../data/tasks.ts'
@@ -56,8 +58,13 @@ export default function ManageTasksPage() {
                 <Card className="divide-y divide-line overflow-hidden">
                   {childTasks.length > 0 && <MaxPointsBox label="Max per vecka" max={maxPoints(childTasks, today)} today={today} />}
                   {childTasks.length === 0 && <p className="px-4 py-3 text-muted">Inga uppgifter än.</p>}
-                  {childTasks.map((task) => (
-                    <TaskRow key={task.id} task={task} />
+                  {sections(childTasks).map(({ key, label, items }) => (
+                    <Fragment key={key}>
+                      <ListHeading>{label}</ListHeading>
+                      {items.map((task) => (
+                        <TaskRow key={task.id} task={task} />
+                      ))}
+                    </Fragment>
                   ))}
                 </Card>
               </section>
@@ -106,6 +113,15 @@ export default function ManageTasksPage() {
       </Handoff>
     </>
   )
+}
+
+/** The same sections as the child sees: the parts of the day, then the week's missions. */
+function sections(tasks: Task[]) {
+  const weekly = tasks.filter((t) => t.recurrence === 'weekly')
+  return [
+    ...byDayPart(tasks.filter((t) => t.recurrence !== 'weekly'), (t) => t.day_part),
+    ...(weekly.length > 0 ? [{ key: 'weekly', label: 'Veckans uppdrag', items: weekly }] : []),
+  ]
 }
 
 function ManageSkeleton() {

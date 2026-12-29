@@ -67,6 +67,11 @@ export function Notice({ children, className = '' }: { children: ReactNode; clas
 }
 
 /** Heading above a card, with an optional link on the right. */
+/** A small heading between the rows of a list card. */
+export function ListHeading({ children }: { children: ReactNode }) {
+  return <h3 className="bg-sand px-4 py-1.5 text-sm font-semibold text-muted">{children}</h3>
+}
+
 export function SectionTitle({ children, to, linkText }: { children: ReactNode; to?: string; linkText?: string }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-3">

@@ -169,6 +169,9 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   can correct a day. Parts never count as "på väg in" (`pendingPoints()`).
 - **One week only:** `tasks.only_week` (a Monday, null = every week) for daily and weekly tasks,
   super tasks included; `task_schedule()` applies it.
+- **Time of day:** `tasks.day_part` puts a task in a section of the day; names and order in
+  `src/data/dayParts.ts`. Sections without tasks are not shown. Weekly tasks ignore it (they are in
+  "Veckans uppdrag"). A super task's card is in its section on days with a part, below them otherwise.
 - **Max points:** `src/data/maxPoints.ts` works out the most points a child can get in a week, in
   the browser: the tasks that repeat every week, plus each week that differs (one-week tasks,
   dates, tasks added midweek). It mirrors `task_schedule()`; change both together. Shown per child
@@ -405,6 +408,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   sends the email again. Family shows who has not joined yet (`list_parent_invites()`, migration
   `parent_invites`) with "Skicka ny inbjudan" (`member_id`) and "Ta bort inbjudan" (`action: "remove"`).
   RLS tests: 346 cases.
+- **Sections of the day (branch claude/project-thread-anq0oh):** see "Time of day" in Conventions;
+  migration `task_day_part` (existing tasks start in "Under dagen"). RLS tests: 351 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

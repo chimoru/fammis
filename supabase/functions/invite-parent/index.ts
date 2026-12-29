@@ -48,7 +48,8 @@ export default {
       return errorResponse(403, "not_parent");
     }
 
-    // Send the invite. This also creates the auth user.
+    // Send the invite. This also creates the auth user, or sends the email again to an
+    // invited user who has not accepted yet (same user id as the first time).
     const { data: invited, error: inviteError } = await ctx.supabaseAdmin.auth
       .admin.inviteUserByEmail(email, { redirectTo: redirect_to });
     if (inviteError || !invited?.user) {
@@ -66,20 +67,51 @@ export default {
       }
     }
 
-    // Create the parent member in the caller's household.
-    const { data: member, error: memberError } = await ctx.supabaseAdmin
+    // Invited again: the member already exists. Keep the user, or the new link stops working.
+    const { data: existing, error: existingError } = await ctx.supabaseAdmin
       .from("members")
-      .insert({
+      .select()
+      .eq("user_id", invited.user.id)
+      .maybeSingle();
+    if (existingError) {
+      console.error("Failed to look up invited member", existingError);
+      return errorResponse(500, "server_error");
+    }
+    if (existing) {
+      return existing.household_id === caller.household_id
+        ? Response.json({ member: existing })
+        : errorResponse(409, "email_exists");
+    }
+
+    // A parent with this name whose account is gone gets the new account, not a second row.
+    const { data: unlinked, error: unlinkedError } = await ctx.supabaseAdmin
+      .from("members")
+      .select("id")
+      .eq("household_id", caller.household_id)
+      .eq("role", "parent")
+      .eq("display_name", display_name)
+      .is("user_id", null)
+      .limit(1)
+      .maybeSingle();
+    if (unlinkedError) {
+      console.error("Failed to look up unlinked parent", unlinkedError);
+    }
+
+    // Link or create the parent member in the caller's household.
+    const members = ctx.supabaseAdmin.from("members");
+    const { data: member, error: memberError } = await (unlinked
+      ? members.update({ user_id: invited.user.id }).eq("id", unlinked.id)
+      : members.insert({
         household_id: caller.household_id,
         user_id: invited.user.id,
         display_name,
         role: "parent",
         sort_order: 0,
-      })
+      }))
       .select()
       .single();
     if (memberError) {
-      console.error("Failed to create member, removing invited user", memberError);
+      console.error("Failed to save member, removing invited user", memberError);
       await ctx.supabaseAdmin.auth.admin.deleteUser(invited.user.id);
       return errorResponse(500, "server_error");
     }

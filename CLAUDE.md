@@ -54,7 +54,7 @@ src/
   auth/                 Session state (AuthProvider, useAuth) and email-link redirect handling
   data/                 Row types and TanStack Query hooks per table (members, recipes,
                         pantry, mealPlan, shopping, kids, tasks, allowance),
-                        recipeJson.ts (appendix A parser),
+                        recipeJson.ts (appendix A parser), superTasks.ts,
                         shoppingList.ts (list generation), shoppingCategories.ts, units.ts, ratings.ts
   components/           Shared UI (ui.tsx, Icon.tsx line icons, Skeleton.tsx loading
                         placeholders, Sheet.tsx bottom sheet,
@@ -161,6 +161,14 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   `weekly_points` is a security-invoker view. Allowance: `allowance_settings` (upserted),
   `close_allowance_week` locks the result (threshold rule), `mark_allowance_paid`. RPC
   errors use custom SQLSTATEs FM001–FM006, mapped in `src/lib/errors.ts`.
+- **Super tasks ("Superuppgift"):** `tasks.is_super` (daily only, chosen at creation). Each chosen
+  day is an ordinary instance worth 0 points; `settle_super_task()` puts the task's points on the
+  week's last instance when all are approved and takes them back if a new day is added.
+  `reject_task` on a part sets `failed` (final for the child); a past `todo` part counts as failed in
+  the app (`src/data/superTasks.ts`). `approve_task` works on failed and missed parts, so a parent
+  can correct a day. Parts never count as "på väg in" (`pendingPoints()`).
+- **One week only:** `tasks.only_week` (a Monday, null = every week) for daily and weekly tasks,
+  super tasks included; `task_schedule()` applies it.
 - **Notifications:** when a task instance becomes `pending`, the trigger
   `task_instances_notify_parents` calls `notify-parents` with pg_net (a "database
   webhook" written as a migration; the function URL is in the migration). The function
@@ -383,6 +391,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
 - **Victory sound (branch claude/project-thread-vwnv3s):** the celebration for a full star jar plays an
   own fanfare. If iOS blocks sound because nobody has tapped yet, it plays on the first tap. No
   database changes.
+- **Super tasks and tasks for one week (branch claude/project-thread-gha8z3):** see Conventions;
+  migration `super_tasks`. RLS tests: 341 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

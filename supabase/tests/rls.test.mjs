@@ -829,5 +829,89 @@ report('Theme is still on, and only for that household', (await themeOf(hA)) ===
 await expectOk('Parent switches the theme off', 'authenticated', uA,
   `update public.households set kid_theme = null where id = '${hA}'`, affected(1))
 
+console.log('\n--- Super tasks and tasks for one week ---')
+const superTask = (await expectOk('Parent creates a super task', 'authenticated', uA,
+  insertTask(kid2, 'Lägga sig i tid', 'daily', 'is_super=true'))).rows[0].id
+await expectError('Kid cannot create a super task', 'authenticated', uKid2, insertTask(kid2, 'Fusk', 'daily', 'is_super=true'))
+await expectError('A super task must have weekdays', 'authenticated', uA, insertTask(kid2, 'X', 'weekly', 'is_super=true'))
+await expectError('is_super cannot be changed later', 'authenticated', uA,
+  `update public.tasks set is_super = false where id = '${superTask}'`)
+await expectError('Kid cannot settle a super task itself', 'authenticated', uKid2,
+  `select public.settle_super_task('${superTask}', '${monday}')`)
+await db.exec(`update public.tasks set created_at = now() - interval '30 days' where id = '${superTask}'`)
+const superParts = async (weekStart = monday) => (await db.query(`select id, due_date, status, points_awarded
+  from public.task_instances where task_id = '${superTask}'
+  and due_date between '${weekStart}'::date and '${weekStart}'::date + 6 order by due_date`)).rows
+const superPoints = (parts) => parts.reduce((sum, p) => sum + (p.points_awarded ?? 0), 0)
+const ensureWeek = (weekStart = monday) => as('authenticated', uA, `select public.ensure_task_instances('${weekStart}')`)
+
+await ensureWeek()
+let parts = await superParts()
+report('A super task has one part per day', parts.length === 7, `${parts.length}`)
+const superToday = parts.find((p) => dkey(p.due_date) === today).id
+await expectOk('Kid completes today\'s part', 'authenticated', uKid2, `select public.complete_task('${superToday}')`)
+await expectOk('Parent answers "Ej utfört"', 'authenticated', uA, `select public.reject_task('${superToday}')`)
+await expectOk('The part has failed', 'authenticated', uKid2,
+  `select status from public.task_instances where id = '${superToday}'`, (r) => r.rows[0].status === 'failed')
+await expectError('Kid cannot try a failed part again', 'authenticated', uKid2, `select public.complete_task('${superToday}')`)
+await expectError('Kid cannot approve a failed part', 'authenticated', uKid2, `select public.approve_task('${superToday}')`)
+await ensureWeek()
+report('A failed part is kept', (await superParts()).find((p) => p.id === superToday)?.status === 'failed', '')
+const beforeSuper = await kid2Points()
+for (const p of parts.filter((p) => p.id !== superToday)) {
+  await as('authenticated', uA, `select public.approve_task('${p.id}')`)
+}
+report('No points while one part has failed', (await kid2Points()) === beforeSuper, '')
+await expectOk('Parent corrects the failed part', 'authenticated', uA, `select public.approve_task('${superToday}')`)
+report('All parts approved gives the points once', (await kid2Points()) === beforeSuper + 10, `${beforeSuper} → ${await kid2Points()}`)
+await ensureWeek()
+report('Showing the week again changes nothing', (await kid2Points()) === beforeSuper + 10, '')
+await expectError('Kid cannot change the points', 'authenticated', uKid2,
+  `update public.task_instances set points_awarded = 99 where task_id = '${superTask}'`)
+
+// A new part later in an unfinished week withdraws the points until it is approved.
+await db.exec(`delete from public.task_instances where id = '${parts[6].id}'`)
+await db.exec(`update public.tasks set weekdays = '{1,2,3,4,5,6}' where id = '${superTask}'`)
+if (today !== sunday) {
+  await ensureWeek()
+  report('Without Sunday the week is complete', superPoints(await superParts()) === 10, '')
+}
+await db.exec(`update public.tasks set weekdays = '{1,2,3,4,5,6,7}' where id = '${superTask}'`)
+await ensureWeek()
+report('Adding Sunday takes the points back', superPoints(await superParts()) === 0, '')
+
+// Archived halfway: the parts that were approved do not become a full week.
+await db.exec(`update public.tasks set active = false where id = '${superTask}'`)
+await ensureWeek()
+report('Archiving halfway gives no points', superPoints(await superParts()) === 0, '')
+await db.exec(`update public.tasks set active = true, weekdays = '{1,2,3}' where id = '${superTask}'`)
+
+// Last week: the last part is approved after the week has ended.
+await ensureWeek(lastMonday)
+parts = await superParts(lastMonday)
+report('Last week follows the chosen weekdays', parts.length === 3, `${parts.length}`)
+await expectError('Kid cannot complete a missed part', 'authenticated', uKid2, `select public.complete_task('${parts[0].id}')`)
+for (const p of parts) await as('authenticated', uA, `select public.approve_task('${p.id}')`)
+report('An ended week can still be approved', superPoints(await superParts(lastMonday)) === 10, '')
+await db.exec(`update public.tasks set weekdays = '{1,2,3,4,5}' where id = '${superTask}'`)
+await ensureWeek(lastMonday)
+parts = await superParts(lastMonday)
+report('New weekdays do not change an ended week', parts.length === 3 && superPoints(parts) === 10, `${parts.length}`)
+
+const nextMonday = (await db.query(`select ('${monday}'::date + 7)::text as d`)).rows[0].d
+const thirdMonday = (await db.query(`select ('${monday}'::date + 14)::text as d`)).rows[0].d
+for (const [recurrence, count] of [['daily', 7], ['weekly', 1]]) {
+  const id = (await expectOk(`Parent creates a ${recurrence} task for next week only`, 'authenticated', uA,
+    insertTask(kid2, 'En vecka', recurrence, `only_week='${nextMonday}'`))).rows[0].id
+  for (const week of [monday, nextMonday, thirdMonday]) await ensureWeek(week)
+  const due = (await db.query(`select due_date from public.task_instances where task_id = '${id}'`)).rows.map((r) => dkey(r.due_date))
+  report(`It exists in that week only (${count})`, due.length === count && due.every((d) => d >= nextMonday && d < thirdMonday), due.join())
+  await expectOk('Parent makes it repeat every week', 'authenticated', uA,
+    `update public.tasks set only_week = null where id = '${id}'`, affected(1))
+  await as('authenticated', uA, `select public.delete_task('${id}')`)
+}
+await expectError('only_week must be a Monday', 'authenticated', uA,
+  insertTask(kid2, 'X', 'daily', `only_week='${sunday}'`))
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

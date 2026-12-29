@@ -155,7 +155,8 @@ export interface ShoppingListWithItems extends ShoppingList {
 }
 
 export type TaskRecurrence = 'daily' | 'weekly' | 'once'
-export type TaskStatus = 'todo' | 'pending' | 'approved'
+/** 'failed' is only used for the parts of a super task. */
+export type TaskStatus = 'todo' | 'pending' | 'approved' | 'failed'
 
 export interface Task {
   id: string
@@ -168,6 +169,10 @@ export interface Task {
   /** ISO weekdays for daily tasks: 1 = Monday … 7 = Sunday. */
   weekdays: number[]
   once_date: string | null
+  /** All chosen days in a week must be approved, then the points are given once. */
+  is_super: boolean
+  /** Monday of the only week a daily or weekly task exists; null = repeats every week. */
+  only_week: string | null
   active: boolean
   created_by: string | null
   created_at: string
@@ -190,7 +195,7 @@ export interface TaskInstance {
 }
 
 export interface TaskInstanceWithTask extends TaskInstance {
-  task: Pick<Task, 'id' | 'title' | 'emoji' | 'points' | 'recurrence'>
+  task: Pick<Task, 'id' | 'title' | 'emoji' | 'points' | 'recurrence' | 'is_super' | 'only_week'>
 }
 
 export interface AllowanceSettings {

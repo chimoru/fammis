@@ -9,7 +9,7 @@ import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton
 import { Button, Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useCloseWeek, useMarkPaid } from '../../data/allowance.ts'
 import { useMembers } from '../../data/members.ts'
-import { usePendingInstances, useWeeklyPoints } from '../../data/tasks.ts'
+import { pendingPoints, usePendingInstances, useWeeklyPoints } from '../../data/tasks.ts'
 import type { AllowanceSettings, Member, TaskInstanceWithTask } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { useToday } from '../../lib/useToday.ts'
@@ -35,9 +35,9 @@ export default function TasksOverviewPage() {
   const pointsFor = (memberId: string, weekStart: string) =>
     points.find((p) => p.member_id === memberId && p.week_start === weekStart)?.points ?? 0
   const pendingPointsFor = (memberId: string, weekStart: string) =>
-    pending
-      .filter((i) => i.member_id === memberId && toDateKey(mondayOf(fromDateKey(i.due_date))) === weekStart)
-      .reduce((sum, i) => sum + i.task.points, 0)
+    pendingPoints(
+      pending.filter((i) => i.member_id === memberId && toDateKey(mondayOf(fromDateKey(i.due_date))) === weekStart),
+    )
 
   return (
     <>

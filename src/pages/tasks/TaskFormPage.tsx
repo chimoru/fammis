@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { addWeeks } from 'date-fns'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader.tsx'
 import { FieldsSkeleton, Handoff } from '../../components/Skeleton.tsx'
@@ -9,7 +10,10 @@ import { confirmDeleteTask, useDeleteTask, useSaveTask, useSetTaskActive, useTas
 import { DEFAULT_TASK_EMOJI, TASK_ICONS, taskIconKey } from '../../data/taskIcons.ts'
 import type { Task, TaskRecurrence } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
-import { toDateKey } from '../../lib/week.ts'
+import { useToday } from '../../lib/useToday.ts'
+import { fromDateKey, mondayOf, toDateKey, weekNumber, weekRangeLabel } from '../../lib/week.ts'
+
+const WEEKS_AHEAD = 4
 
 /** Routes: /uppgifter/ny?barn=<member id> and /uppgifter/:taskId/redigera */
 export default function TaskFormPage() {
@@ -48,7 +52,19 @@ function TaskForm({ task }: { task: Task | undefined }) {
   const [recurrence, setRecurrence] = useState<TaskRecurrence>(task?.recurrence ?? 'daily')
   const [weekdays, setWeekdays] = useState<number[]>(task?.weekdays ?? [1, 2, 3, 4, 5, 6, 7])
   const [onceDate, setOnceDate] = useState(() => task?.once_date ?? toDateKey(new Date()))
+  // Chosen when the task is created; it cannot be changed afterwards.
+  const [isSuper, setIsSuper] = useState(task?.is_super ?? false)
+  const [onlyWeek, setOnlyWeek] = useState<string | null>(task?.only_week ?? null)
   const [validationError, setValidationError] = useState<string | null>(null)
+
+  const thisWeek = mondayOf(useToday())
+  const weekOptions = Array.from({ length: WEEKS_AHEAD + 1 }, (_, i) => toDateKey(addWeeks(thisWeek, i)))
+  if (task?.only_week && !weekOptions.includes(task.only_week)) weekOptions.unshift(task.only_week)
+
+  function chooseKind(value: boolean) {
+    setIsSuper(value)
+    if (value) setRecurrence('daily')
+  }
 
   function toggleDay(day: number) {
     setWeekdays((current) =>
@@ -79,6 +95,8 @@ function TaskForm({ task }: { task: Task | undefined }) {
         recurrence,
         weekdays: recurrence === 'daily' ? weekdays : [1, 2, 3, 4, 5, 6, 7],
         onceDate: recurrence === 'once' ? onceDate : null,
+        isSuper,
+        onlyWeek: recurrence === 'once' ? null : onlyWeek,
       },
       { onSuccess: () => navigate('/uppgifter/hantera', { replace: true }) },
     )
@@ -94,22 +112,29 @@ function TaskForm({ task }: { task: Task | undefined }) {
     deleteTask.mutate(task.id, { onSuccess: () => navigate('/uppgifter/hantera', { replace: true }) })
   }
 
-  const recurrenceOption = (value: TaskRecurrence, label: string) => (
-    <button
-      type="button"
-      onClick={() => setRecurrence(value)}
-      aria-pressed={recurrence === value}
-      className={`flex-1 min-h-11 rounded-xl px-2 py-2 text-[15px] ${recurrence === value ? 'bg-white font-semibold text-sage shadow-card' : 'font-medium text-muted'}`}
-    >
-      {label}
-    </button>
-  )
-
   return (
     <>
-      <PageHeader title={task ? 'Ändra uppgift' : 'Ny uppgift'} backTo="/uppgifter/hantera" />
+      <PageHeader title={`${task ? 'Ändra' : 'Ny'} ${isSuper ? 'Superuppgift' : 'uppgift'}`} backTo="/uppgifter/hantera" />
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <ErrorText>{validationError}</ErrorText>
+        {!task && (
+          <Card className="flex flex-col gap-3 p-4">
+            <Segments>
+              <Segment selected={!isSuper} onSelect={() => chooseKind(false)}>
+                Vanlig uppgift
+              </Segment>
+              <Segment selected={isSuper} onSelect={() => chooseKind(true)}>
+                Superuppgift
+              </Segment>
+            </Segments>
+            {isSuper && (
+              <p className="text-sm text-muted">
+                Barnet ska klara uppgiften varje vald dag. Poängen delas ut när alla dagar i veckan är godkända. Missas en dag misslyckas
+                Superuppgiften för veckan.
+              </p>
+            )}
+          </Card>
+        )}
         <Card className="flex flex-col gap-3 p-4">
           <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             Barn
@@ -127,8 +152,8 @@ function TaskForm({ task }: { task: Task | undefined }) {
               ))}
             </select>
           </label>
-          <TextField label="Uppgift" placeholder="Till exempel Bädda sängen" required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
-          <TextField label="Poäng" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/\D/g, ''))} />
+          <TextField label="Uppgift" placeholder={isSuper ? 'Till exempel Lägga sig utan tjat' : 'Till exempel Bädda sängen'} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <TextField label={isSuper ? 'Poäng när alla dagar är klara' : 'Poäng'} inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/\D/g, ''))} />
           <fieldset>
             <legend className="mb-1 text-sm font-medium text-ink">Bild</legend>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
@@ -152,12 +177,20 @@ function TaskForm({ task }: { task: Task | undefined }) {
         </Card>
 
         <Card className="flex flex-col gap-3 p-4">
-          <h2 className="text-lg font-bold tracking-tight">Hur ofta?</h2>
-          <div className="flex gap-1 rounded-2xl bg-paper p-1">
-            {recurrenceOption('daily', 'Dagligen')}
-            {recurrenceOption('weekly', 'Varje vecka')}
-            {recurrenceOption('once', 'En gång')}
-          </div>
+          <h2 className="text-lg font-bold tracking-tight">{isSuper ? 'Vilka dagar?' : 'När?'}</h2>
+          {!isSuper && (
+            <Segments>
+              <Segment selected={recurrence === 'daily'} onSelect={() => setRecurrence('daily')}>
+                Dagligen
+              </Segment>
+              <Segment selected={recurrence === 'weekly'} onSelect={() => setRecurrence('weekly')}>
+                Veckouppdrag
+              </Segment>
+              <Segment selected={recurrence === 'once'} onSelect={() => setRecurrence('once')}>
+                Ett datum
+              </Segment>
+            </Segments>
+          )}
           {recurrence === 'daily' && (
             <div className="flex justify-between gap-1">
               {WEEKDAY_NAMES.map((name, i) => {
@@ -185,6 +218,35 @@ function TaskForm({ task }: { task: Task | undefined }) {
           )}
         </Card>
 
+        {recurrence !== 'once' && (
+          <Card className="flex flex-col gap-3 p-4">
+            <h2 className="text-lg font-bold tracking-tight">Återkommer den?</h2>
+            <Segments>
+              <Segment selected={!onlyWeek} onSelect={() => setOnlyWeek(null)}>
+                Varje vecka
+              </Segment>
+              <Segment selected={!!onlyWeek} onSelect={() => setOnlyWeek(onlyWeek ?? toDateKey(thisWeek))}>
+                Bara en vecka
+              </Segment>
+            </Segments>
+            {onlyWeek && (
+              <label className="flex flex-col gap-1 text-sm font-medium text-ink">
+                Vecka
+                <select value={onlyWeek} onChange={(e) => setOnlyWeek(e.target.value)} className="field w-full">
+                  {weekOptions.map((key) => (
+                    <option key={key} value={key}>
+                      {key === toDateKey(thisWeek) ? 'Den här veckan' : `Vecka ${weekNumber(fromDateKey(key))}`} ({weekRangeLabel(fromDateKey(key))})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {!task && isSuper && (!onlyWeek || onlyWeek === toDateKey(thisWeek)) && (
+              <p className="text-sm text-muted">Den här veckan räknas dagarna från och med i dag.</p>
+            )}
+          </Card>
+        )}
+
         <ErrorText>{(saveTask.error || setActive.error || deleteTask.error) && errorMessage(saveTask.error ?? setActive.error ?? deleteTask.error)}</ErrorText>
         <Button type="submit" disabled={saveTask.isPending}>
           {saveTask.isPending ? 'Sparar …' : 'Spara'}
@@ -206,5 +268,23 @@ function TaskForm({ task }: { task: Task | undefined }) {
         )}
       </form>
     </>
+  )
+}
+
+/** A row of choices where one is selected. */
+function Segments({ children }: { children: ReactNode }) {
+  return <div className="flex gap-1 rounded-2xl bg-paper p-1">{children}</div>
+}
+
+function Segment({ selected, onSelect, children }: { selected: boolean; onSelect: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={`flex-1 min-h-11 rounded-xl px-2 py-2 text-[15px] ${selected ? 'bg-white font-semibold text-sage shadow-card' : 'font-medium text-muted'}`}
+    >
+      {children}
+    </button>
   )
 }

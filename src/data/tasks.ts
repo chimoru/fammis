@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addDays } from 'date-fns'
-import { fromDateKey, toDateKey } from '../lib/week.ts'
+import { fromDateKey, toDateKey, weekNumber } from '../lib/week.ts'
 import { supabase } from '../lib/supabase.ts'
 import type { Task, TaskInstanceWithTask, TaskRecurrence } from './types.ts'
 
@@ -12,7 +12,7 @@ const keys = {
   points: ['weekly-points'] as const,
 }
 
-const INSTANCE_SELECT = '*, task:tasks(id, title, emoji, points, recurrence)'
+const INSTANCE_SELECT = '*, task:tasks(id, title, emoji, points, recurrence, is_super, only_week)'
 
 /** Tasks the caller may see (parents: all in the household; a child: its own). */
 export function useTasks() {
@@ -37,6 +37,10 @@ export interface TaskInput {
   recurrence: TaskRecurrence
   weekdays: number[]
   onceDate: string | null
+  /** Only used when the task is created. */
+  isSuper: boolean
+  /** Monday of the only week it exists, null = every week. */
+  onlyWeek: string | null
 }
 
 export function useSaveTask() {
@@ -51,12 +55,13 @@ export function useSaveTask() {
         recurrence: input.recurrence,
         weekdays: input.weekdays,
         once_date: input.recurrence === 'once' ? input.onceDate : null,
+        only_week: input.recurrence === 'once' ? null : input.onlyWeek,
       }
       const { error } = input.id
         ? await supabase.from('tasks').update(fields).eq('id', input.id)
         : await supabase
             .from('tasks')
-            .insert({ ...fields, household_id: input.householdId, created_by: input.createdBy })
+            .insert({ ...fields, is_super: input.isSuper, household_id: input.householdId, created_by: input.createdBy })
       if (error) throw error
     },
     onSuccess: () => {
@@ -125,6 +130,14 @@ export function useWeekInstances(weekStart: string, memberId?: string, refetchIn
   })
 }
 
+/**
+ * Points waiting for review ("på väg in"). A super task's parts are left out: they give
+ * nothing until every day of the week is approved.
+ */
+export function pendingPoints(instances: TaskInstanceWithTask[]): number {
+  return instances.reduce((sum, i) => sum + (i.status === 'pending' && !i.task.is_super ? i.task.points : 0), 0)
+}
+
 /** Everything waiting for a parent's review ("Att granska"), oldest first. */
 export function usePendingInstances() {
   return useQuery({
@@ -178,16 +191,23 @@ export const useCompleteTask = () => useInstanceMutation('complete_task')
 export const useUndoComplete = () => useInstanceMutation('undo_complete')
 /** Parent: waiting (or todo, on the child's behalf) → approved. */
 export const useApproveTask = () => useInstanceMutation('approve_task')
-/** Parent: waiting → todo ("Ej utfört"). */
+/** Parent: waiting → todo ("Ej utfört"). A super task's part: waiting or todo → failed. */
 export const useRejectTask = () => useInstanceMutation('reject_task')
 
 const WEEKDAY_NAMES = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön']
 
-/** "Varje dag", "mån, ons, fre", "Varje vecka" or "En gång 24 dec". */
-export function scheduleLabel(task: Pick<Task, 'recurrence' | 'weekdays' | 'once_date'>, formatDate: (key: string) => string): string {
-  if (task.recurrence === 'weekly') return 'Varje vecka'
+/** "Varje dag", "mån, ons, fre, bara vecka 53", "Veckouppdrag" or "En gång 24 dec". */
+export function scheduleLabel(
+  task: Pick<Task, 'recurrence' | 'weekdays' | 'once_date' | 'only_week'>,
+  formatDate: (key: string) => string,
+): string {
   if (task.recurrence === 'once') return `En gång ${task.once_date ? formatDate(task.once_date) : ''}`
-  const days = [...task.weekdays].sort()
+  const days = task.recurrence === 'weekly' ? 'Veckouppdrag' : weekdaysLabel(task.weekdays)
+  return task.only_week ? `${days}, bara vecka ${weekNumber(fromDateKey(task.only_week))}` : days
+}
+
+function weekdaysLabel(weekdays: number[]): string {
+  const days = [...weekdays].sort()
   if (days.length === 7) return 'Varje dag'
   if (days.join() === '1,2,3,4,5') return 'Vardagar'
   if (days.join() === '6,7') return 'Helger'

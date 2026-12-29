@@ -15,7 +15,7 @@ await db.exec(`
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key, email text);
+  create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -68,6 +68,7 @@ const uB = '00000000-0000-0000-0000-00000000000b'
 const uC = '00000000-0000-0000-0000-00000000000c'
 const uKid = '00000000-0000-0000-0000-0000000000dd'
 await db.exec(`insert into auth.users (id) values ('${uA}'), ('${uB}'), ('${uC}'), ('${uKid}')`)
+await db.exec(`update auth.users set email_confirmed_at = now()`)
 
 let failures = 0
 async function as(role, uid, sql) {
@@ -912,6 +913,22 @@ for (const [recurrence, count] of [['daily', 7], ['weekly', 1]]) {
 }
 await expectError('only_week must be a Monday', 'authenticated', uA,
   insertTask(kid2, 'X', 'daily', `only_week='${sunday}'`))
+
+console.log('\n--- Parent invites ---')
+const uInvited = '00000000-0000-0000-0000-0000000000e1'
+await db.exec(`
+  insert into auth.users (id, email) values ('${uInvited}', 'inbjuden@example.com');
+  insert into public.members (household_id, user_id, display_name, role)
+    values ('${hA}', '${uInvited}', 'Förälder 3', 'parent'), ('${hA}', null, 'Förälder 4', 'parent');
+`)
+const listInvites = `select * from public.list_parent_invites() order by email`
+await expectOk('A sees who has not joined yet, with the address if there is an account', 'authenticated', uA,
+  listInvites, (r) => r.rows.map((x) => x.email).join() === 'inbjuden@example.com,')
+await expectOk('Other household sees no invites of A', 'authenticated', uB, listInvites, rows(0))
+await expectOk('Kid sees no invites', 'authenticated', uKid, listInvites, rows(0))
+await expectError('anon cannot call list_parent_invites', 'anon', null, listInvites)
+await db.exec(`update auth.users set email_confirmed_at = now() where id = '${uInvited}'`)
+await expectOk('Someone who has joined is no longer listed', 'authenticated', uA, listInvites, rows(1))
 
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' TEST(S) FAILED'}`)
 process.exit(failures === 0 ? 0 : 1)

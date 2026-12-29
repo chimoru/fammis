@@ -7,6 +7,7 @@ import type { KidTheme, Member, MemberWithHousehold } from './types.ts'
 const keys = {
   me: (userId: string | undefined) => ['me', userId] as const,
   members: ['members'] as const,
+  invites: ['parent-invites'] as const,
 }
 
 /** The signed-in user's own member row and household (null if none yet). */
@@ -46,11 +47,25 @@ export function useMembers() {
   })
 }
 
+/** Adults who have not joined yet: member id → email (null = no account left to invite). */
+export function useParentInvites() {
+  return useQuery({
+    queryKey: keys.invites,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_parent_invites')
+      if (error) throw error
+      const rows = data as { member_id: string; email: string | null }[]
+      return new Map(rows.map((row) => [row.member_id, row.email]))
+    },
+  })
+}
+
 function useInvalidateMembers() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.members }),
+      queryClient.invalidateQueries({ queryKey: keys.invites }),
       queryClient.invalidateQueries({ queryKey: ['me'] }),
     ])
 }
@@ -109,15 +124,26 @@ export function useDeleteMember() {
   })
 }
 
+/** Invites an adult, or sends a new invite to one who has not joined yet (memberId). */
 export function useInviteParent() {
   const invalidate = useInvalidateMembers()
   return useMutation({
-    mutationFn: (input: { email: string; displayName: string }) =>
+    mutationFn: (input: { email: string; displayName: string; memberId?: string }) =>
       callFunction('invite-parent', {
         email: input.email,
         display_name: input.displayName,
         redirect_to: appUrl(),
+        member_id: input.memberId,
       }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Takes back an invite: the link stops working and the person leaves the list. */
+export function useRemoveInvite() {
+  const invalidate = useInvalidateMembers()
+  return useMutation({
+    mutationFn: (memberId: string) => callFunction('invite-parent', { action: 'remove', member_id: memberId }),
     onSuccess: invalidate,
   })
 }

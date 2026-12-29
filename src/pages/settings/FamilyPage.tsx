@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import AllowanceSection from '../../components/AllowanceSection.tsx'
+import InviteSection from '../../components/InviteSection.tsx'
 import KidLoginSection from '../../components/KidLoginSection.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import MemberForm from '../../components/MemberForm.tsx'
@@ -12,6 +13,7 @@ import {
   useInviteParent,
   useMe,
   useMembers,
+  useParentInvites,
   useUpdateMember,
 } from '../../data/members.ts'
 import type { Member } from '../../data/types.ts'
@@ -21,6 +23,7 @@ import { errorMessage } from '../../lib/errors.ts'
 export default function FamilyPage() {
   const { data: me } = useMe()
   const { data: members, isLoading, error } = useMembers()
+  const { data: invites, isLoading: invitesLoading } = useParentInvites()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
@@ -32,12 +35,13 @@ export default function FamilyPage() {
       <PageHeader title="Familj" backTo="/installningar" />
       <ErrorText>{error && errorMessage(error)}</ErrorText>
 
-      <Handoff loading={isLoading} skeleton={<FamilySkeleton />}>
+      <Handoff loading={isLoading || invitesLoading} skeleton={<FamilySkeleton />}>
         {members && (
           <div className="flex flex-col gap-4">
             <MemberSection
               title="Vuxna"
               members={parents}
+              invites={invites}
               meId={me?.id}
               editingId={editingId}
               setEditingId={setEditingId}
@@ -103,6 +107,7 @@ function FamilySkeleton() {
 function MemberSection({
   title,
   members,
+  invites,
   meId,
   editingId,
   setEditingId,
@@ -110,6 +115,8 @@ function MemberSection({
 }: {
   title: string
   members: Member[]
+  /** Adults who have not joined yet (member id → email). */
+  invites?: Map<string, string | null>
   meId: string | undefined
   editingId: string | null
   setEditingId: (id: string | null) => void
@@ -123,7 +130,7 @@ function MemberSection({
         {members.map((member) =>
           editingId === member.id ? (
             <div key={member.id} className="p-4">
-              <EditMember member={member} onDone={() => setEditingId(null)} />
+              <EditMember member={member} inviteEmail={invites?.get(member.id)} onDone={() => setEditingId(null)} />
             </div>
           ) : (
             <button
@@ -143,6 +150,9 @@ function MemberSection({
                     {member.user_id ? 'Har inloggning' : 'Ingen inloggning'}
                   </span>
                 )}
+                {invites?.has(member.id) && (
+                  <span className="block text-sm text-muted">Inbjuden, har inte gått med än</span>
+                )}
               </span>
               <span className="text-[15px] font-semibold text-sage">Ändra</span>
             </button>
@@ -153,7 +163,16 @@ function MemberSection({
   )
 }
 
-function EditMember({ member, onDone }: { member: Member; onDone: () => void }) {
+function EditMember({
+  member,
+  inviteEmail,
+  onDone,
+}: {
+  member: Member
+  /** Undefined when the person has joined; null when the invited address is unknown. */
+  inviteEmail?: string | null
+  onDone: () => void
+}) {
   const updateMember = useUpdateMember()
   const deleteMember = useDeleteMember()
   // Only children without a login can be removed (see RLS policy).
@@ -177,6 +196,7 @@ function EditMember({ member, onDone }: { member: Member; onDone: () => void }) 
         {(updateMember.error || deleteMember.error) &&
           errorMessage(updateMember.error ?? deleteMember.error)}
       </ErrorText>
+      {inviteEmail !== undefined && <InviteSection member={member} email={inviteEmail} onRemoved={onDone} />}
       {member.role === 'child' && <AllowanceSection child={member} />}
       {member.role === 'child' && <KidLoginSection child={member} />}
       {canDelete && (
@@ -259,7 +279,7 @@ function InviteParentForm() {
         onChange={(e) => setEmail(e.target.value)}
       />
       <ErrorText>{invite.error && errorMessage(invite.error)}</ErrorText>
-      <SuccessText>{sentTo && `Inbjudan är skickad till ${sentTo}.`}</SuccessText>
+      <SuccessText>{sentTo && `Inbjudan är skickad till ${sentTo}. Den kan hamna i skräpposten.`}</SuccessText>
       <Button type="submit" disabled={invite.isPending}>
         {invite.isPending ? 'Skickar …' : 'Skicka inbjudan'}
       </Button>

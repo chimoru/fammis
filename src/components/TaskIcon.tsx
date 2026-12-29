@@ -32,6 +32,30 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
       <path d="M4.5 32.5V30q0-4 4-4h31q4 0 4 4v2.5z" fill="#CDEBFF" />
     </>
   ),
+  sleep: (
+    <>
+      <path d="M35.5 3.5h8.5l-8.5 9.5h8.5" stroke="#5B2FC9" strokeWidth={3.4} />
+      <path d="M26.5 10.5h5l-5 6h5" stroke="#5B2FC9" strokeWidth={2.8} />
+      <path d="M5.5 40v4M42.5 40v4" />
+      <rect x="9" y="27" width="16" height="9" rx="4" fill="#FFFFFF" />
+      <circle cx="17.5" cy="24" r="8.5" fill="#FFE08A" />
+      <path d="M12.5 23q1.5 1.8 3 0M19 23q1.5 1.8 3 0" strokeWidth={2} />
+      <path d="M16.2 27.5q1.2 1 2.4 0" strokeWidth={2} />
+      <path d="M21 36q0-14 11-14 12 0 12 14z" fill="#9B7BFF" />
+      <rect x="3" y="33" width="42" height="8" rx="2.5" fill="#C9731F" />
+      <path d="M5 18v20" stroke={INK} strokeWidth={7} />
+      <path d="M5 18v20" stroke="#C9731F" strokeWidth={2} />
+    </>
+  ),
+  alarm: (
+    <>
+      <path d="M13 38l-4 5M35 38l4 5M24 9V5M20 4.5h8" />
+      <path d="M5 17q-3-8 4-11 5-2 9 3zM43 17q3-8-4-11-5-2-9 3z" fill="#FFC53D" />
+      <circle cx="24" cy="26" r="16.5" fill="#FF6B6B" />
+      <circle cx="24" cy="26" r="11.5" fill="#FFFFFF" />
+      <path d="M24 19v7l5 3" strokeWidth={3} />
+    </>
+  ),
   broom: (
     <>
       <g transform="translate(1.5 -1.5) rotate(38 24 24)">
@@ -41,6 +65,20 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
         <rect x="15.5" y="22" width="17" height="7.5" rx="2.5" fill="#FF6B6B" />
       </g>
       <path d="M36 38h.01M42 41.5h.01M41 33.5h.01" stroke="#8A93A8" strokeWidth={4} />
+    </>
+  ),
+  toyBox: (
+    <>
+      <circle cx="14" cy="17" r="9" fill="#5AB2FF" />
+      <path d="M6 14q8 5 15-2" stroke="#FFFFFF" strokeWidth={3} />
+      <circle cx="14" cy="17" r="9" />
+      <g transform="rotate(14 33 16)">
+        <rect x="25" y="7" width="16" height="18" rx="2.5" fill="#3DBE6E" />
+        <path d="M30 18l3-7.5 3 7.5M31 15.8h4" strokeWidth={2.2} />
+      </g>
+      <path d="M7 25h34l-1.5 16q-.2 2.5-3 2.5h-25q-2.8 0-3-2.5z" fill="#FFC53D" />
+      <rect x="4" y="21.5" width="40" height="7" rx="3" fill="#FF8A3D" />
+      <Face x={24} y={34.5} />
     </>
   ),
   plate: (
@@ -54,13 +92,16 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
   ),
   vacuum: (
     <>
-      <path d="M23 25q-1-19-9-19-6 0-6.5 8L6 37" stroke={INK} strokeWidth={7} />
-      <path d="M23 25q-1-19-9-19-6 0-6.5 8L6 37" stroke="#C9D3E6" strokeWidth={2.4} />
-      <path d="M2.5 43v-3q0-4 4-4h3q4 0 4 4v3z" fill="#FFC53D" />
-      <path d="M18 40V32q0-11 12-11 15 0 15 14v5z" fill="#FF6B6B" />
-      <Face x={32} y={30} />
-      <circle cx="24.5" cy="40" r="4.5" fill="#FFFFFF" />
-      <circle cx="39" cy="40" r="4.5" fill="#FFFFFF" />
+      <path d="M21 7Q37 1 35 24" stroke={INK} strokeWidth={7} />
+      <path d="M21 7Q37 1 35 24" stroke="#C9D3E6" strokeWidth={2.4} />
+      <path d="M11 37L21 7" stroke={INK} strokeWidth={7} />
+      <path d="M11 37L21 7" stroke="#FFC53D" strokeWidth={2.4} />
+      <path d="M2.5 43v-2q0-5 5-5h7q5 0 5 5v2z" fill="#5AB2FF" />
+      <path d="M22 41v-7q0-12 12-12 11.5 0 11.5 12v7z" fill="#FF6B6B" />
+      <Face x={34} y={30} cheeks={false} />
+      <circle cx="28" cy="41" r="4" fill="#FFFFFF" />
+      <circle cx="40" cy="41" r="4" fill="#FFFFFF" />
+      <path d="M3 30h.01M7 24h.01M2.5 20h.01" stroke="#8A93A8" strokeWidth={3.6} />
     </>
   ),
   dishes: (
@@ -90,6 +131,17 @@ const DRAWINGS: Record<TaskIconKey, ReactNode> = {
       <path d="M15.5 22h.01M32.5 22h.01" strokeWidth={4} />
       <path d="M12 27h.01M36 27h.01" stroke="#FF8FB1" strokeWidth={4} />
       <path d="M20 27q4 4.5 8 0" strokeWidth={2.2} />
+    </>
+  ),
+  pot: (
+    <>
+      <path d="M17 12q-3-3 0-5.5t0-4M25 12q-3-3 0-5.5t0-4" stroke="#8A93A8" />
+      <path d="M33 20l7-14" stroke={INK} strokeWidth={6.5} />
+      <path d="M33 20l7-14" stroke="#C9731F" strokeWidth={2} />
+      <path d="M8 27H4.5q-2 0-2 2.5t2 2.5H8M40 27h3.5q2 0 2 2.5t-2 2.5H40" />
+      <path d="M8 21h32v15q0 7-7 7H15q-7 0-7-7z" fill="#5AB2FF" />
+      <rect x="5.5" y="17" width="37" height="6.5" rx="3" fill="#CDEBFF" />
+      <Face x={24} y={31} />
     </>
   ),
   laundry: (

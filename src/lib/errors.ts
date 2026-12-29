@@ -16,6 +16,10 @@ export function errorMessage(error: unknown): string {
         return 'Supabase får inte skicka mejl till den adressen ännu (e-postinställningarna behöver ses över).'
       case 'invite_failed':
         return 'Inbjudan kunde inte skickas. Försök igen.'
+      case 'invite_not_found':
+        return 'Inbjudan hittades inte. Den kan ha tagits bort.'
+      case 'already_joined':
+        return 'Personen har redan gått med.'
       case 'child_not_found':
         return 'Barnet hittades inte.'
       case 'device_revoked':

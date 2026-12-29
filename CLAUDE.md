@@ -400,6 +400,11 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   migration `super_tasks`. RLS tests: 341 cases.
 - **Max points for parents (branch claude/project-thread-kfml1r):** see Conventions. No database
   changes.
+- **Inviting an adult twice (branch claude/project-thread-l221vx):** a second invite before the first
+  was accepted deleted the invited user, so no link worked. `invite-parent` now keeps the user and only
+  sends the email again. Family shows who has not joined yet (`list_parent_invites()`, migration
+  `parent_invites`) with "Skicka ny inbjudan" (`member_id`) and "Ta bort inbjudan" (`action: "remove"`).
+  RLS tests: 346 cases.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

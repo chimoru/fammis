@@ -124,7 +124,8 @@ function TaskRow({ task }: { task: Task }) {
       <TaskIcon emoji={task.emoji} />
       <span className="flex-1">
         <span className="block font-semibold">{task.title}</span>
-        <span className="block text-sm text-muted">{scheduleLabel(task, shortDateLabel)}</span>
+        <span className="block text-sm text-muted">{task.is_super && 'Superuppgift, '}
+          {task.is_super ? scheduleLabel(task, shortDateLabel).toLowerCase() : scheduleLabel(task, shortDateLabel)}</span>
       </span>
       <span className="rounded-xl bg-sun-soft px-2.5 py-1 text-sm font-bold text-sun-ink">{task.points} p</span>
     </Link>

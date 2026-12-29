@@ -7,13 +7,16 @@ import TaskIcon from '../../components/TaskIcon.tsx'
 import { SnowCap } from '../../components/kid/christmas.tsx'
 import AdultGate from '../../components/kid/AdultGate.tsx'
 import KidCelebration from '../../components/kid/KidCelebration.tsx'
+import { CheckIcon, HourglassIcon } from '../../components/kid/KidIcons.tsx'
 import KidMain from '../../components/kid/KidMain.tsx'
+import KidSuperCard from '../../components/kid/KidSuperCard.tsx'
 import StarIcon from '../../components/kid/StarIcon.tsx'
 import StarJar from '../../components/kid/StarJar.tsx'
 import { ErrorText, FullScreenLoader } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings } from '../../data/allowance.ts'
 import { fetchKidProfiles } from '../../data/kids.ts'
-import { useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/tasks.ts'
+import { superWeeks } from '../../data/superTasks.ts'
+import { pendingPoints, useCompleteTask, useUndoComplete, useWeekInstances } from '../../data/tasks.ts'
 import type { MemberWithHousehold, TaskInstanceWithTask } from '../../data/types.ts'
 import { playCoinSound } from '../../lib/coinSound.ts'
 import { errorMessage } from '../../lib/errors.ts'
@@ -52,10 +55,11 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
   if (picking) return <KidAvatarPicker me={me} onDone={() => setPicking(false)} />
   if (isLoading) return <FullScreenLoader />
 
-  const daily = instances?.filter((i) => i.task.recurrence !== 'weekly') ?? []
+  const supers = superWeeks(instances ?? [], todayKey)
+  const daily = instances?.filter((i) => i.task.recurrence !== 'weekly' && !i.task.is_super) ?? []
   const weekly = instances?.filter((i) => i.task.recurrence === 'weekly') ?? []
   const approved = instances?.reduce((sum, i) => sum + (i.status === 'approved' ? (i.points_awarded ?? 0) : 0), 0) ?? 0
-  const pending = instances?.reduce((sum, i) => sum + (i.status === 'pending' ? i.task.points : 0), 0) ?? 0
+  const pending = pendingPoints(instances ?? [])
   const goal = settings?.active ? settings.points_goal : null
   const reached = goal !== null && approved >= goal
   const dayItems = daily.filter((i) => i.due_date === selectedDay)
@@ -126,6 +130,10 @@ export default function KidHomePage({ me }: { me: MemberWithHousehold }) {
             )}
           </div>
         </section>
+
+        {supers.map((week) => (
+          <KidSuperCard key={week.task.id} week={week} todayKey={todayKey} snow={christmas} />
+        ))}
 
         <nav aria-label="Veckans dagar" className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
           {weekDays(monday).map((day) => {
@@ -328,22 +336,6 @@ function KidFooter() {
         }}
       />
     </footer>
-  )
-}
-
-function CheckIcon() {
-  return (
-    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 12.5l5 5L20 6.5" />
-    </svg>
-  )
-}
-
-function HourglassIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 2h12M6 22h12M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10" />
-    </svg>
   )
 }
 

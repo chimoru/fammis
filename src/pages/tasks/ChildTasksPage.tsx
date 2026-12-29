@@ -5,11 +5,13 @@ import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import ParentTaskRow from '../../components/ParentTaskRow.tsx'
 import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
+import SuperWeekCard from '../../components/SuperWeekCard.tsx'
 import WeekNav from '../../components/WeekNav.tsx'
 import { Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useMarkPaid } from '../../data/allowance.ts'
 import { useMembers } from '../../data/members.ts'
-import { useWeekInstances } from '../../data/tasks.ts'
+import { superWeeks } from '../../data/superTasks.ts'
+import { pendingPoints, useWeekInstances } from '../../data/tasks.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { useToday } from '../../lib/useToday.ts'
 import { dayLabel, fromDateKey, mondayOf, toDateKey, weekDays, weekNumber, weekRangeLabel } from '../../lib/week.ts'
@@ -32,10 +34,11 @@ export default function ChildTasksPage() {
 
   if (!child && !membersLoading) return <p className="text-muted">Barnet finns inte.</p>
 
+  const todayKey = toDateKey(today)
+  const supers = superWeeks(instances ?? [], todayKey)
   const daily = instances?.filter((i) => i.task.recurrence !== 'weekly') ?? []
   const weekly = instances?.filter((i) => i.task.recurrence === 'weekly') ?? []
   const points = instances?.reduce((sum, i) => sum + (i.status === 'approved' ? (i.points_awarded ?? 0) : 0), 0) ?? 0
-  const pendingPoints = instances?.reduce((sum, i) => sum + (i.status === 'pending' ? i.task.points : 0), 0) ?? 0
 
   return (
     <>
@@ -51,8 +54,19 @@ export default function ChildTasksPage() {
         {instances && child && (
           <div className="flex flex-col gap-3">
             <Card>
-              <AllowanceMeter points={points} pendingPoints={pendingPoints} settings={settings?.get(child.id)} />
+              <AllowanceMeter points={points} pendingPoints={pendingPoints(instances)} settings={settings?.get(child.id)} />
             </Card>
+
+            {supers.length > 0 && (
+              <section>
+                <SectionTitle>{supers.length === 1 ? 'Superuppgift' : 'Superuppgifter'}</SectionTitle>
+                <Card className="divide-y divide-line">
+                  {supers.map((week) => (
+                    <SuperWeekCard key={week.task.id} week={week} todayKey={todayKey} />
+                  ))}
+                </Card>
+              </section>
+            )}
 
             {weekDays(monday).map((day) => {
               const key = toDateKey(day)

@@ -118,9 +118,10 @@ shopping_list_items id, list_id, name, amount, unit, note, checked, used_in,
 tasks               id, household_id, member_id, title, emoji, points,
                     recurrence ('daily'|'weekly'|'once'),
                     weekdays (smallint[], för daily; default alla 7),
-                    once_date (för once), active, created_by
+                    once_date (för once), active, created_by,
+                    is_super, only_week (måndag, null = varje vecka)
 task_instances      id, household_id, task_id, member_id, due_date,
-                    status ('todo'|'pending'|'approved'),
+                    status ('todo'|'pending'|'approved'|'failed'),
                     completed_at, reviewed_by, reviewed_at, points_awarded,
                     rejected_count, UNIQUE(task_id, due_date)
 
@@ -224,6 +225,8 @@ Skapa hjälpfunktioner (security definer, `stable`):
 
 **Föräldervy:**
 - Skapa, ändra och arkivera uppgifter per barn: titel, emoji, poäng, typ (daglig med val av veckodagar, veckovis eller en gång med datum).
+- **Superuppgift:** en uppgift med en del per vald veckodag. Poängen delas ut en gång, när alla veckans delar är godkända. En missad dag eller "Ej utfört" gör att Superuppgiften misslyckas för veckan. Föräldern kan rätta en dag i efterhand.
+- Uppgifter på valda dagar och veckouppdrag kan återkomma varje vecka eller gälla bara en vecka.
 - **"Att granska":** en lista med uppgifter i status `pending`, där varje uppgift har knapparna **Bekräfta** och **Ej utfört**.
 - Föräldern kan också markera en uppgift som klar direkt å barnets vägnar, så att den godkänns med en gång.
 - Poängöversikt per barn och vecka.

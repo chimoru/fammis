@@ -14,7 +14,7 @@ import { useMealPlan } from '../data/mealPlan.ts'
 import { useMe, useMembers } from '../data/members.ts'
 import { useRecipeImageUrls } from '../data/recipes.ts'
 import { useShoppingLists } from '../data/shopping.ts'
-import { usePendingInstances, useWeeklyPoints } from '../data/tasks.ts'
+import { pendingPoints, usePendingInstances, useWeeklyPoints } from '../data/tasks.ts'
 import type { MealPlanEntryWithRecipe } from '../data/types.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { useToday } from '../lib/useToday.ts'
@@ -186,15 +186,15 @@ function PointsCard({ weekStart }: { weekStart: string }) {
       <Card className="divide-y divide-line">
         {children.map((child) => {
           const childPoints = points.find((p) => p.member_id === child.id && p.week_start === weekStart)?.points ?? 0
-          const pendingPoints = pending
-            .filter((i) => i.member_id === child.id && toDateKey(mondayOf(fromDateKey(i.due_date))) === weekStart)
-            .reduce((sum, i) => sum + i.task.points, 0)
+          const childPending = pending.filter(
+            (i) => i.member_id === child.id && toDateKey(mondayOf(fromDateKey(i.due_date))) === weekStart,
+          )
           return (
             <Link key={child.id} to={`/uppgifter/barn/${child.id}`} className="flex items-center gap-3.5 p-4">
               <MemberAvatar member={child} size={48} />
               <div className="min-w-0 flex-1">
                 <p className="mb-1.5 font-semibold text-ink">{child.display_name}</p>
-                <AllowanceMeter points={childPoints} pendingPoints={pendingPoints} settings={settings?.get(child.id)} />
+                <AllowanceMeter points={childPoints} pendingPoints={pendingPoints(childPending)} settings={settings?.get(child.id)} />
               </div>
             </Link>
           )

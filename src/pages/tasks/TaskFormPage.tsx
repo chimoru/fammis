@@ -1,10 +1,12 @@
 import { addWeeks } from 'date-fns'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
+import MaxPointsBox from '../../components/MaxPointsBox.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import { FieldsSkeleton, Handoff } from '../../components/Skeleton.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
+import { maxPoints, taskMaxPoints, type ScheduledTask } from '../../data/maxPoints.ts'
 import { useMe, useMembers } from '../../data/members.ts'
 import { confirmDeleteTask, useDeleteTask, useSaveTask, useSetTaskActive, useTasks, WEEKDAY_NAMES } from '../../data/tasks.ts'
 import { DEFAULT_TASK_EMOJI, TASK_ICONS, taskIconKey } from '../../data/taskIcons.ts'
@@ -40,6 +42,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
   const [params] = useSearchParams()
   const { data: me } = useMe()
   const { data: members = [] } = useMembers()
+  const { data: tasks } = useTasks()
   const saveTask = useSaveTask()
   const setActive = useSetTaskActive()
   const deleteTask = useDeleteTask()
@@ -57,9 +60,23 @@ function TaskForm({ task }: { task: Task | undefined }) {
   const [onlyWeek, setOnlyWeek] = useState<string | null>(task?.only_week ?? null)
   const [validationError, setValidationError] = useState<string | null>(null)
 
-  const thisWeek = mondayOf(useToday())
+  const today = useToday()
+  const thisWeek = mondayOf(today)
   const weekOptions = Array.from({ length: WEEKS_AHEAD + 1 }, (_, i) => toDateKey(addWeeks(thisWeek, i)))
   if (task?.only_week && !weekOptions.includes(task.only_week)) weekOptions.unshift(task.only_week)
+
+  // The child's maximum as it will be when the form is saved.
+  const child = children.find((c) => c.id === memberId)
+  const draft: ScheduledTask = {
+    points: Number(points),
+    recurrence,
+    weekdays,
+    once_date: onceDate,
+    only_week: onlyWeek,
+    is_super: isSuper,
+    created_at: task?.created_at ?? today.toISOString(),
+  }
+  const otherTasks = tasks?.filter((t) => t.active && t.member_id === memberId && t.id !== task?.id)
 
   function chooseKind(value: boolean) {
     setIsSuper(value)
@@ -114,7 +131,21 @@ function TaskForm({ task }: { task: Task | undefined }) {
 
   return (
     <>
-      <PageHeader title={`${task ? 'Ändra' : 'Ny'} ${isSuper ? 'Superuppgift' : 'uppgift'}`} backTo="/uppgifter/hantera" />
+      <PageHeader
+        title={`${task ? 'Ändra' : 'Ny'} ${isSuper ? 'Superuppgift' : 'uppgift'}`}
+        backTo="/uppgifter/hantera"
+        pinned={
+          child &&
+          otherTasks && (
+            <MaxPointsBox label={`Max per vecka för ${child.display_name}`} max={maxPoints([...otherTasks, draft], today)} today={today} className="rounded-2xl">
+              <p className="flex justify-between gap-3 text-sm">
+                Den här uppgiften ger
+                <span className="shrink-0 font-semibold">{taskMaxPoints(draft)} p</span>
+              </p>
+            </MaxPointsBox>
+          )
+        }
+      />
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <ErrorText>{validationError}</ErrorText>
         {!task && (

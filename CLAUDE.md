@@ -169,6 +169,10 @@ docs/                   google-drive-setup.md (user guide, Swedish)
   can correct a day. Parts never count as "på väg in" (`pendingPoints()`).
 - **One week only:** `tasks.only_week` (a Monday, null = every week) for daily and weekly tasks,
   super tasks included; `task_schedule()` applies it.
+- **Max points:** `src/data/maxPoints.ts` works out the most points a child can get in a week, in
+  the browser: the tasks that repeat every week, plus each week that differs (one-week tasks,
+  dates, tasks added midweek). It mirrors `task_schedule()`; change both together. Shown per child
+  on Hantera uppgifter and, with the unsaved values, pinned in the task form.
 - **Notifications:** when a task instance becomes `pending`, the trigger
   `task_instances_notify_parents` calls `notify-parents` with pg_net (a "database
   webhook" written as a migration; the function URL is in the migration). The function
@@ -394,6 +398,8 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   database changes.
 - **Super tasks and tasks for one week (branch claude/project-thread-gha8z3):** see Conventions;
   migration `super_tasks`. RLS tests: 341 cases.
+- **Max points for parents (branch claude/project-thread-kfml1r):** see Conventions. No database
+  changes.
 - **Later (PLAN.md section 9):** direct Instagram import, AI recipe parsing, the real kids'
   design, login for the younger child (already supported), scheduled Drive import (pg_cron;
   `drive-import` accepts the secret key + `household_id`).

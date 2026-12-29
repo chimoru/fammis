@@ -1,20 +1,25 @@
 import { Link } from 'react-router'
 import Icon from '../../components/Icon.tsx'
+import MaxPointsBox from '../../components/MaxPointsBox.tsx'
 import MemberAvatar from '../../components/MemberAvatar.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
 import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { Card, ErrorText } from '../../components/ui.tsx'
+import { maxPoints } from '../../data/maxPoints.ts'
 import { useMembers } from '../../data/members.ts'
 import { confirmDeleteTask, scheduleLabel, useDeleteTask, useSetTaskActive, useTasks } from '../../data/tasks.ts'
 import type { Task } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
+import { useToday } from '../../lib/useToday.ts'
 import { shortDateLabel } from '../../lib/week.ts'
 
-// Uppgifter → Hantera: every child's tasks, with create, edit, archive, restore and delete.
+// Uppgifter → Hantera: every child's tasks, with the most points a week can give, create, edit,
+// archive, restore and delete.
 export default function ManageTasksPage() {
   const { data: tasks, isLoading, error } = useTasks()
   const { data: members = [], isLoading: membersLoading } = useMembers()
+  const today = useToday()
   const setActive = useSetTaskActive()
   const deleteTask = useDeleteTask()
   const children = members.filter((m) => m.role === 'child')
@@ -48,7 +53,8 @@ export default function ManageTasksPage() {
                     Lägg till
                   </Link>
                 </div>
-                <Card className="divide-y divide-line">
+                <Card className="divide-y divide-line overflow-hidden">
+                  {childTasks.length > 0 && <MaxPointsBox label="Max per vecka" max={maxPoints(childTasks, today)} today={today} />}
                   {childTasks.length === 0 && <p className="px-4 py-3 text-muted">Inga uppgifter än.</p>}
                   {childTasks.map((task) => (
                     <TaskRow key={task.id} task={task} />

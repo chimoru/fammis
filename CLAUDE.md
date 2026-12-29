@@ -341,6 +341,7 @@ These cannot be set from the repo (the CI token has no Auth config permission):
   changes; the kids' screens are unchanged.
 - **Task pictures (branch claude/project-thread-4imvod):** 16 own drawings replace the emojis
   in the task form, the parents' lists and the kids' view. No database changes.
+  Later 20: sleep, alarm clock, toy box and pot added, clearer vacuum cleaner.
 - **Images for recipes without one (branch claude/project-thread-23o1wm):** `missing-images.txt`,
   `update-image-list`, image attaching in `drive-import`. First only link recipes, then all. No database changes.
 - **Pinned page headers (branch claude/project-thread-6or22j):** `PageHeader` is sticky, with

@@ -119,7 +119,8 @@ tasks               id, household_id, member_id, title, emoji, points,
                     recurrence ('daily'|'weekly'|'once'),
                     weekdays (smallint[], för daily; default alla 7),
                     once_date (för once), active, created_by,
-                    is_super, only_week (måndag, null = varje vecka)
+                    is_super, only_week (måndag, null = varje vecka),
+                    day_part ('morning'|'day'|'after_school'|'evening')
 task_instances      id, household_id, task_id, member_id, due_date,
                     status ('todo'|'pending'|'approved'|'failed'),
                     completed_at, reviewed_by, reviewed_at, points_awarded,
@@ -227,6 +228,7 @@ Skapa hjälpfunktioner (security definer, `stable`):
 - Skapa, ändra och arkivera uppgifter per barn: titel, emoji, poäng, typ (daglig med val av veckodagar, veckovis eller en gång med datum).
 - **Superuppgift:** en uppgift med en del per vald veckodag. Poängen delas ut en gång, när alla veckans delar är godkända. En missad dag eller "Ej utfört" gör att Superuppgiften misslyckas för veckan. Föräldern kan rätta en dag i efterhand.
 - Uppgifter på valda dagar och veckouppdrag kan återkomma varje vecka eller gälla bara en vecka.
+- Varje uppgift (utom veckouppdrag) ligger i en del av dagen: Morgon, Under dagen, Efter skolan eller Kväll.
 - **"Att granska":** en lista med uppgifter i status `pending`, där varje uppgift har knapparna **Bekräfta** och **Ej utfört**.
 - Föräldern kan också markera en uppgift som klar direkt å barnets vägnar, så att den godkänns med en gång.
 - Poängöversikt per barn och vecka.
@@ -237,7 +239,7 @@ Skapa hjälpfunktioner (security definer, `stable`):
 
 **Barnvy (iPad):**
 - Barnets vecka mån–sön, där dagens dag är markerad och öppen.
-- Dagliga uppgifter och engångsuppgifter visas per dag. Veckouppgifter ligger i en egen sektion, **"Veckans uppdrag"**, med texten "klart senast söndag".
+- Dagliga uppgifter och engångsuppgifter visas per dag, uppdelade i Morgon, Under dagen, Efter skolan och Kväll (delar utan uppgifter visas inte). Veckouppgifter ligger i en egen sektion, **"Veckans uppdrag"**, med texten "klart senast söndag".
 - Barnet kan bara markera uppgifter för **i dag** (och veckouppgifter hela veckan). Tidigare dagar visas men kan inte ändras.
 - Tillstånd: att göra → **väntar på mamma/pappa** (kan ångras) → **godkänd ⭐**. När en uppgift får "Ej utfört" går den tillbaka till "att göra".
 - **Veckopengsmätare** högst upp: en förloppsindikator som visar "45 av 60 poäng" och "50 kr när du når målet". När målet är nått visas ett firande, till exempel "Du har klarat veckan! 50 kr ⭐".

@@ -158,6 +158,9 @@ export type TaskRecurrence = 'daily' | 'weekly' | 'once'
 /** 'failed' is only used for the parts of a super task. */
 export type TaskStatus = 'todo' | 'pending' | 'approved' | 'failed'
 
+/** The part of the day a task belongs to; names and order in dayParts.ts. */
+export type DayPart = 'morning' | 'day' | 'after_school' | 'evening'
+
 export interface Task {
   id: string
   household_id: string
@@ -173,6 +176,8 @@ export interface Task {
   is_super: boolean
   /** Monday of the only week a daily or weekly task exists; null = repeats every week. */
   only_week: string | null
+  /** Section in the child's day. Not used for weekly tasks. */
+  day_part: DayPart
   active: boolean
   created_by: string | null
   created_at: string
@@ -195,7 +200,7 @@ export interface TaskInstance {
 }
 
 export interface TaskInstanceWithTask extends TaskInstance {
-  task: Pick<Task, 'id' | 'title' | 'emoji' | 'points' | 'recurrence' | 'is_super' | 'only_week'>
+  task: Pick<Task, 'id' | 'title' | 'emoji' | 'points' | 'recurrence' | 'is_super' | 'only_week' | 'day_part'>
 }
 
 export interface AllowanceSettings {

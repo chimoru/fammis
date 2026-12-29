@@ -25,12 +25,23 @@ const PART_LABELS: Record<SuperPartState, string> = {
 }
 
 /** "Superuppgift": one circle per day; every day must be managed to get the stars. */
-export default function KidSuperCard({ week, todayKey, snow }: { week: SuperWeek; todayKey: string; snow: boolean }) {
+export default function KidSuperCard({
+  week,
+  todayKey,
+  open,
+  snow,
+}: {
+  week: SuperWeek
+  todayKey: string
+  /** The child is looking at today, so today's part can be marked as done. */
+  open: boolean
+  snow: boolean
+}) {
   const complete = useCompleteTask()
   const undo = useUndoComplete()
   const busy = complete.isPending || undo.isPending
   const { task, parts, approved, points, state } = week
-  const today = parts.find((p) => p.due_date === todayKey)
+  const today = open ? parts.find((p) => p.due_date === todayKey) : undefined
   const stars = `${points} ${points === 1 ? 'stjärna' : 'stjärnor'}`
 
   return (

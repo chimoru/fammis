@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addDays } from 'date-fns'
 import { fromDateKey, toDateKey, weekNumber } from '../lib/week.ts'
 import { supabase } from '../lib/supabase.ts'
-import type { Task, TaskInstanceWithTask, TaskRecurrence } from './types.ts'
+import type { DayPart, Task, TaskInstanceWithTask, TaskRecurrence } from './types.ts'
 
 const keys = {
   tasks: ['tasks'] as const,
@@ -12,7 +12,7 @@ const keys = {
   points: ['weekly-points'] as const,
 }
 
-const INSTANCE_SELECT = '*, task:tasks(id, title, emoji, points, recurrence, is_super, only_week)'
+const INSTANCE_SELECT = '*, task:tasks(id, title, emoji, points, recurrence, is_super, only_week, day_part)'
 
 /** Tasks the caller may see (parents: all in the household; a child: its own). */
 export function useTasks() {
@@ -41,6 +41,7 @@ export interface TaskInput {
   isSuper: boolean
   /** Monday of the only week it exists, null = every week. */
   onlyWeek: string | null
+  dayPart: DayPart
 }
 
 export function useSaveTask() {
@@ -56,6 +57,7 @@ export function useSaveTask() {
         weekdays: input.weekdays,
         once_date: input.recurrence === 'once' ? input.onceDate : null,
         only_week: input.recurrence === 'once' ? null : input.onlyWeek,
+        day_part: input.dayPart,
       }
       const { error } = input.id
         ? await supabase.from('tasks').update(fields).eq('id', input.id)

@@ -6,11 +6,12 @@ import PageHeader from '../../components/PageHeader.tsx'
 import { FieldsSkeleton, Handoff } from '../../components/Skeleton.tsx'
 import TaskIcon from '../../components/TaskIcon.tsx'
 import { Button, Card, ErrorText, TextField } from '../../components/ui.tsx'
+import { DAY_PARTS } from '../../data/dayParts.ts'
 import { maxPoints, taskMaxPoints, type ScheduledTask } from '../../data/maxPoints.ts'
 import { useMe, useMembers } from '../../data/members.ts'
 import { confirmDeleteTask, useDeleteTask, useSaveTask, useSetTaskActive, useTasks, WEEKDAY_NAMES } from '../../data/tasks.ts'
 import { DEFAULT_TASK_EMOJI, TASK_ICONS, taskIconKey } from '../../data/taskIcons.ts'
-import type { Task, TaskRecurrence } from '../../data/types.ts'
+import type { DayPart, Task, TaskRecurrence } from '../../data/types.ts'
 import { errorMessage } from '../../lib/errors.ts'
 import { useToday } from '../../lib/useToday.ts'
 import { fromDateKey, mondayOf, toDateKey, weekNumber, weekRangeLabel } from '../../lib/week.ts'
@@ -58,6 +59,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
   // Chosen when the task is created; it cannot be changed afterwards.
   const [isSuper, setIsSuper] = useState(task?.is_super ?? false)
   const [onlyWeek, setOnlyWeek] = useState<string | null>(task?.only_week ?? null)
+  const [dayPart, setDayPart] = useState<DayPart>(task?.day_part ?? 'day')
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const today = useToday()
@@ -114,6 +116,7 @@ function TaskForm({ task }: { task: Task | undefined }) {
         onceDate: recurrence === 'once' ? onceDate : null,
         isSuper,
         onlyWeek: recurrence === 'once' ? null : onlyWeek,
+        dayPart,
       },
       { onSuccess: () => navigate('/uppgifter/hantera', { replace: true }) },
     )
@@ -248,6 +251,19 @@ function TaskForm({ task }: { task: Task | undefined }) {
             <TextField label="Datum" type="date" value={onceDate} onChange={(e) => setOnceDate(e.target.value)} />
           )}
         </Card>
+
+        {recurrence !== 'weekly' && (
+          <Card className="flex flex-col gap-3 p-4">
+            <h2 className="text-lg font-bold tracking-tight">Tid på dagen</h2>
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1">
+              {DAY_PARTS.map(({ key, label }) => (
+                <Segment key={key} selected={dayPart === key} onSelect={() => setDayPart(key)}>
+                  {label}
+                </Segment>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {recurrence !== 'once' && (
           <Card className="flex flex-col gap-3 p-4">

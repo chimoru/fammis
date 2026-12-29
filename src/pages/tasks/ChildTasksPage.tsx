@@ -1,5 +1,6 @@
 import { format, isSameDay } from 'date-fns'
 import { sv } from 'date-fns/locale'
+import { Fragment } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import AllowanceMeter from '../../components/AllowanceMeter.tsx'
 import PageHeader from '../../components/PageHeader.tsx'
@@ -7,8 +8,9 @@ import ParentTaskRow from '../../components/ParentTaskRow.tsx'
 import { Bone, Handoff, RowsSkeleton, TextBone } from '../../components/Skeleton.tsx'
 import SuperWeekCard from '../../components/SuperWeekCard.tsx'
 import WeekNav from '../../components/WeekNav.tsx'
-import { Card, ErrorText, SectionTitle } from '../../components/ui.tsx'
+import { Card, ErrorText, ListHeading, SectionTitle } from '../../components/ui.tsx'
 import { formatKr, useAllowanceSettings, useAllowanceWeeks, useMarkPaid } from '../../data/allowance.ts'
+import { byDayPart } from '../../data/dayParts.ts'
 import { useMembers } from '../../data/members.ts'
 import { superWeeks } from '../../data/superTasks.ts'
 import { pendingPoints, useWeekInstances } from '../../data/tasks.ts'
@@ -77,9 +79,14 @@ export default function ChildTasksPage() {
                   <h2 className={`mb-1.5 font-bold first-letter:uppercase ${isSameDay(day, today) ? 'text-sage' : 'text-ink'}`}>
                     {isSameDay(day, today) ? `I dag, ${dayLabel(day)}` : dayLabel(day)}
                   </h2>
-                  <Card className="divide-y divide-line">
-                    {dayItems.map((instance) => (
-                      <ParentTaskRow key={instance.id} instance={instance} />
+                  <Card className="divide-y divide-line overflow-hidden">
+                    {byDayPart(dayItems, (i) => i.task.day_part).map((part) => (
+                      <Fragment key={part.key}>
+                        <ListHeading>{part.label}</ListHeading>
+                        {part.items.map((instance) => (
+                          <ParentTaskRow key={instance.id} instance={instance} />
+                        ))}
+                      </Fragment>
                     ))}
                   </Card>
                 </section>

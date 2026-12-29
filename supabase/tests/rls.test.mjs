@@ -914,6 +914,17 @@ for (const [recurrence, count] of [['daily', 7], ['weekly', 1]]) {
 await expectError('only_week must be a Monday', 'authenticated', uA,
   insertTask(kid2, 'X', 'daily', `only_week='${sunday}'`))
 
+const partTask = (await expectOk('Parent creates an evening task', 'authenticated', uA,
+  insertTask(kid2, 'Borsta tänderna', 'daily', `day_part='evening'`))).rows[0].id
+await expectOk('Parent moves it to the morning', 'authenticated', uA,
+  `update public.tasks set day_part = 'morning' where id = '${partTask}'`, affected(1))
+await expectOk('Kid cannot move it', 'authenticated', uKid2,
+  `update public.tasks set day_part = 'evening' where id = '${partTask}'`, affected(0))
+await expectError('Unknown day_part rejected', 'authenticated', uA, insertTask(kid2, 'X', 'daily', `day_part='night'`))
+await expectOk('A task without a chosen time is "during the day"', 'authenticated', uA,
+  `select 1 from public.tasks where id = '${dailyTask}' and day_part = 'day'`, rows(1))
+await as('authenticated', uA, `select public.delete_task('${partTask}')`)
+
 console.log('\n--- Parent invites ---')
 const uInvited = '00000000-0000-0000-0000-0000000000e1'
 await db.exec(`
